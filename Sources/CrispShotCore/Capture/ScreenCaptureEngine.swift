@@ -73,8 +73,9 @@ public final class ScreenCaptureEngine {
             throw ScreenCaptureError.noDisplaysFound
         }
 
-        // Fast path on macOS 26+: direct display-rect capture skips SCShareableContent window enumeration
+        // Fast path on macOS 26+ SDK (Swift 6.2+): direct display-rect capture skips window enumeration
         // for near-instant screen freeze (~15-30ms).
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             do {
                 let fastResults = try await captureAllDisplaysFast(screenInfoList: screenInfoList, showsCursor: showsCursor)
@@ -88,6 +89,7 @@ public final class ScreenCaptureEngine {
                 // Fall through to SCShareableContent path
             }
         }
+        #endif
 
         // Standard ScreenCaptureKit path (macOS 14+ fallback)
         let shareableContent: SCShareableContent
@@ -140,6 +142,7 @@ public final class ScreenCaptureEngine {
         return results
     }
 
+    #if compiler(>=6.2)
     @available(macOS 26.0, *)
     private func captureAllDisplaysFast(
         screenInfoList: [(displayID: CGDirectDisplayID, frame: CGRect, cgBounds: CGRect, scale: CGFloat, pixelSize: CGSize)],
@@ -188,6 +191,7 @@ public final class ScreenCaptureEngine {
 
         return results
     }
+    #endif
 
     private func captureSingleDisplay(
         scDisplay: SCDisplay,
@@ -208,6 +212,7 @@ public final class ScreenCaptureEngine {
         let displayColorSpace = CGDisplayCopyColorSpace(scDisplay.displayID)
 
         let rawImage: CGImage
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             let config = SCScreenshotConfiguration()
             config.width = pixelWidth
@@ -226,24 +231,23 @@ public final class ScreenCaptureEngine {
             }
             rawImage = sdrImage
         } else {
-            let config = SCStreamConfiguration()
-            config.width = pixelWidth
-            config.height = pixelHeight
-            config.scalesToFit = false
-            config.showsCursor = showsCursor
-            config.pixelFormat = kCVPixelFormatType_32BGRA
-            config.shouldBeOpaque = true
-            if let name = displayColorSpace.name {
-                config.colorSpaceName = name
-            } else {
-                config.colorSpaceName = CGColorSpace.displayP3
-            }
-
-            rawImage = try await SCScreenshotManager.captureImage(
-                contentFilter: filter,
-                configuration: config
+            rawImage = try await captureLegacySCStreamImage(
+                filter: filter,
+                pixelWidth: pixelWidth,
+                pixelHeight: pixelHeight,
+                showsCursor: showsCursor,
+                displayColorSpace: displayColorSpace
             )
         }
+        #else
+        rawImage = try await captureLegacySCStreamImage(
+            filter: filter,
+            pixelWidth: pixelWidth,
+            pixelHeight: pixelHeight,
+            showsCursor: showsCursor,
+            displayColorSpace: displayColorSpace
+        )
+        #endif
 
         let (finalImage, finalColorSpace) = Self.tagColorSpace(rawImage, fallback: displayColorSpace)
         return CapturedDisplay(
@@ -252,6 +256,32 @@ public final class ScreenCaptureEngine {
             backingScaleFactor: backingScaleFactor,
             cgImage: finalImage,
             colorSpace: finalColorSpace
+        )
+    }
+
+    private func captureLegacySCStreamImage(
+        filter: SCContentFilter,
+        pixelWidth: Int,
+        pixelHeight: Int,
+        showsCursor: Bool,
+        displayColorSpace: CGColorSpace
+    ) async throws -> CGImage {
+        let config = SCStreamConfiguration()
+        config.width = pixelWidth
+        config.height = pixelHeight
+        config.scalesToFit = false
+        config.showsCursor = showsCursor
+        config.pixelFormat = kCVPixelFormatType_32BGRA
+        config.shouldBeOpaque = true
+        if let name = displayColorSpace.name {
+            config.colorSpaceName = name
+        } else {
+            config.colorSpaceName = CGColorSpace.displayP3
+        }
+
+        return try await SCScreenshotManager.captureImage(
+            contentFilter: filter,
+            configuration: config
         )
     }
 
