@@ -11,6 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0A84FF?style=flat-square)](#architecture)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-8B5CF6?style=flat-square)](./CONTRIBUTING.md)
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/smileemir)
 
 *A free, open-source, ultra-lightweight (~790 KB) native alternative to **Lightshot** and **CleanShot X** — built for people who refuse blurry screenshots, compressed screen recordings, or bloated Electron apps.*
 
@@ -223,4 +224,8 @@ See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for the full module map.
 Created & maintained by **Emirhan Tekin ([@smileemir](https://github.com/smileemir))**.
 
 Released under the **[MIT License](./LICENSE)** — completely free to use, modify, fork, and contribute.  
-If CrispShot helps your workflow, please consider giving the repo a **Star** so more macOS users can discover it!
+If CrispShot helps your workflow, please consider giving the repo a **Star** or supporting development:
+
+<a href="https://buymeacoffee.com/smileemir" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="42" />
+</a>
