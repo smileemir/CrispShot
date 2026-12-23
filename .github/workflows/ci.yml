@@ -1,0 +1,23 @@
+name: Build & Verify Lossless Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-verify:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Run 7-point lossless pixel & audio DSP verification suite
+        run: swift run CrispShotVerify
+
+      - name: Build release binary
+        run: swift build -c release
