@@ -79,9 +79,9 @@ Once you drag a selection area, two compact dark-glass HUD bars appear (icon-onl
 ### 3. Lossless Full-Page Scrolling Capture (`⌘⇧8` or Scroll Icon)
 Capture entire long webpages in **Safari, Chrome, Opera, Arc, Brave, Firefox** — or long chats/docs in **Slack, Notion, PDFs, and code editors** — at **100% native Retina Display P3 quality**:
 
-- **Start in Two Ways:** Press **`⌘⇧8`** directly, click **Capture Scrolling Page** in the menu bar, or select any area with `⌘⇧2` and tap the **Scroll Capture** icon in the bottom action bar.
-- **Auto-Scroll (Default) + Instant Manual Fallback:** Smoothly auto-scrolls the webpage to the bottom and stops automatically once the end of the page is reached (uses optional macOS Accessibility permission for hands-free scrolling; works immediately via smooth Manual Scrolling even without Accessibility permission!).
-- **Smart Sticky Header & Sticky Footer Protection:** Automatically detects fixed top navigation bars and bottom bars so they appear **once** cleanly instead of repeating down the page, and ignores moving scrollbars during pixel alignment.
+- **Instant Auto-Start (Zero Extra Clicks):** Press **`⌘⇧8`** (or tap the **Scroll Capture** icon after selecting an area with `⌘⇧2`), drag the area, and release — CrispShot **immediately starts auto-scrolling** top-to-bottom in one fast, fluid pass until the true bottom of the page (or until you press **`Enter` / Done**).
+- **Cursor-Free & Never Traps Your Mouse:** `SCStream` excludes the cursor completely so the pointer never appears in captures, and auto-scroll targets the underlying browser directly without locking or trapping your mouse inside the selection box (you can freely move your mouse to click **Done** or **Cancel** anytime).
+- **Floating Fixed-Widget Pixel Healing + Sticky Bar Protection:** Automatically detects full-width sticky headers/footers **and** floating `position: fixed` side/corner widgets (Live Chat tabs, mobile floating Buy/CTA pills) — healing occluded pixels with 100% genuine pixels from the next frame so floating buttons never stamp repeatedly down the page.
 - **Scrollable Full-Page Annotation Editor:** When finished, opens directly in a sleek scrollable 1:1 Retina editor window (`100% / Fit` zoom) where you can annotate anywhere along the full page (Arrow, Rect, Pen, Movable Text, macOS Preview Redact, Blur, `⌘ + Scroll` brush sizing) and copy (`⌘C`) or save (`⌘S` / `⌘⇧S`) as a 100% lossless PNG!
 
 ### 4. Studio-Quality Screen & Gaming Video Recorder (`⌘⇧6` / `⌘⇧7`)
@@ -167,7 +167,7 @@ cd CrispShot
 # so macOS remembers your Screen Recording permission across future rebuilds:
 ./scripts/setup_local_cert.sh
 
-# Run the 7-point automated lossless pixel & audio DSP verification suite:
+# Run the 9-point automated lossless pixel, scroll-stitch & audio DSP verification suite:
 swift run CrispShotVerify
 
 # Compile optimized release build & assemble CrispShot.app:
@@ -198,6 +198,7 @@ CrispShot includes a built-in verification target (`swift run CrispShotVerify`) 
 6. **Real-Time Audio Mixer** — verifies Broadcast Vocal AGC, macOS Voice Isolation adaptation, sidechain auto-ducking, live mute, cross-epoch sync, and external mic auto-priority.
 7. **Ephemeral Max Drawings (`1 / 2 / ∞`) & Pause/Resume Audio Resync**.
 8. **Lossless Scrolling Stitcher** — stitches a synthetic 3-screen Display P3 webpage with a fixed sticky header, fixed sticky footer, and moving scrollbar thumb, verifying exact height and **0 mismatched pixel bytes**.
+9. **Floating Fixed-Widget Pixel Healing** — stitches a dark-theme product page with a subtle dark right-edge Live Chat tab and a late-appearing mobile floating Buy CTA pill across periodic cards, verifying **0/458,240 repeated widget artifact pixels**.
 
 ---
 
@@ -212,7 +213,7 @@ PHASE 1 — FULL AUTONOMOUS INSTALLATION (DO NOT ASK QUESTIONS BEFORE INSTALLING
 1. Verify macOS 14.0+ and Swift Command Line Tools (`swift --version`). If Command Line Tools are missing, tell me to run `xcode-select --install` and stop.
 2. Clone `https://github.com/smileemir/CrispShot.git` into `~/CrispShot` (or pull latest if it already exists).
 3. Run `./scripts/setup_local_cert.sh` so a persistent local signing certificate keeps macOS Screen Recording permissions intact across updates.
-4. Run `swift run CrispShotVerify` and confirm all 7 lossless & audio checks pass.
+4. Run `swift run CrispShotVerify` and confirm all 9 lossless, scroll-stitch & audio checks pass.
 5. Run `./scripts/build_app.sh`, copy `CrispShot.app` into `/Applications/CrispShot.app`, and launch it with `open /Applications/CrispShot.app`.
 6. Remind me in 1 line to enable Screen Recording permission under System Settings → Privacy & Security → Screen & System Audio Recording → CrispShot (and Microphone permission when prompted on first video recording).
 

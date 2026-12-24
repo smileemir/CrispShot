@@ -16,7 +16,7 @@ jobs:
       - name: Show Swift version
         run: swift --version
 
-      - name: Run 8-point lossless pixel, scroll-stitch & audio DSP verification suite
+      - name: Run 9-point lossless pixel, scroll-stitch & audio DSP verification suite
         run: swift run CrispShotVerify
 
       - name: Build release binary

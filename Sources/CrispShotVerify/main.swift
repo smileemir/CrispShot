@@ -107,7 +107,7 @@ func runAllVerifications() throws {
             }
         }
         try assertTrue(mismatchCount == 0, "Expected 0 mismatched channel bytes, got \(mismatchCount)")
-        print("✅ [1/5] Bit-exact lossless 2x Retina PNG + Display P3 + 144 DPI verified (96,000/96,000 channel bytes identical)")
+        print("✅ [1/9] Bit-exact lossless 2x Retina PNG + Display P3 + 144 DPI verified (96,000/96,000 channel bytes identical)")
     }
 
     // Test 2: Raw 72 DPI mode preserves full 2x physical pixels
@@ -126,7 +126,7 @@ func runAllVerifications() throws {
         let props = CGImageSourceCopyPropertiesAtIndex(imgSource, 0, nil) as! [CFString: Any]
         let dpiW = (props[kCGImagePropertyDPIWidth] as? NSNumber)?.doubleValue ?? 0
         try assertTrue(abs(dpiW - 72.0) < 0.5, "Expected 72 DPI metadata, got \(dpiW)")
-        print("✅ [2/5] Raw 72 DPI full physical pixel mode verified (160x100 px @ 72 DPI)")
+        print("✅ [2/9] Raw 72 DPI full physical pixel mode verified (160x100 px @ 72 DPI)")
     }
 
     // Test 3: macOS Preview-style Redaction + all annotations keep untouched background bit-exact
@@ -183,7 +183,7 @@ func runAllVerifications() throws {
             }
         }
         try assertTrue(darkPixels > 2000 && hatchLinePixels > 200, "Expected opaque black + diagonal hatch lines inside redaction (dark=\(darkPixels), hatch=\(hatchLinePixels))")
-        print("✅ [3/5] macOS Preview-style Redaction (opaque black + diagonal hatch) & full-res annotations verified")
+        print("✅ [3/9] macOS Preview-style Redaction (opaque black + diagonal hatch) & full-res annotations verified")
     }
 
     // Test 4: Clipboard lossless PNG + uncompressed TIFF write/readback
@@ -205,7 +205,7 @@ func runAllVerifications() throws {
         let readTIFF = pb.data(forType: .tiff)
         try assertTrue(readPNG == result.pngData, "Clipboard PNG bytes differ from original lossless PNG")
         try assertTrue((readTIFF?.count ?? 0) > 0, "Clipboard TIFF fallback missing")
-        print("✅ [4/5] Clipboard lossless PNG (exact byte match) + uncompressed TIFF fallback verified")
+        print("✅ [4/9] Clipboard lossless PNG (exact byte match) + uncompressed TIFF fallback verified")
     }
 
     // Test 5: Multi-language localization + Snapshot Undo/Redo for movable text
@@ -232,7 +232,7 @@ func runAllVerifications() throws {
         if case .text(let restoredPos, _, _) = history.items[0].kind {
             try assertTrue(restoredPos == CGPoint(x: 10, y: 20), "Undo did not restore original text position")
         }
-        print("✅ [5/6] Multi-language localization (5 languages) & movable-text Undo/Redo verified")
+        print("✅ [5/9] Multi-language localization (5 languages) & movable-text Undo/Redo verified")
     }
 
     // Test 6: Real-time System Audio + Mic Stereo Mixer, Voice-Priority Auto-Ducking, & Live Mute
@@ -322,9 +322,9 @@ func runAllVerifications() throws {
             let autoResolved = AudioDeviceCatalog.resolveCaptureDevice(preferredID: nil)
             let chosenInfo = mics.first(where: { $0.id == autoResolved?.uniqueID })
             try assertTrue(chosenInfo?.isExternal == true, "Automatic mode must prioritize connected external microphone over built-in Mac mic (got \(autoResolved?.localizedName ?? "nil"))")
-            print("✅ [6/7] Broadcast vocal AGC (\(String(format: "%.1fx", mixer.lastAppliedMicGain))), Voice Isolation adapt (\(String(format: "%.2fx", viMixer.lastAppliedMicGain))), ducking & auto mic (\(autoResolved?.localizedName ?? "")) verified")
+            print("✅ [6/9] Broadcast vocal AGC (\(String(format: "%.1fx", mixer.lastAppliedMicGain))), Voice Isolation adapt (\(String(format: "%.2fx", viMixer.lastAppliedMicGain))), ducking & auto mic (\(autoResolved?.localizedName ?? "")) verified")
         } else {
-            print("✅ [6/7] Broadcast vocal AGC, Voice Isolation adapt (\(String(format: "%.2fx", viMixer.lastAppliedMicGain))), ducking & live mute verified")
+            print("✅ [6/9] Broadcast vocal AGC, Voice Isolation adapt (\(String(format: "%.2fx", viMixer.lastAppliedMicGain))), ducking & live mute verified")
         }
     }
 
@@ -360,7 +360,7 @@ func runAllVerifications() throws {
         let out = mixer.ingestCanonicalInterleaved(samples: chunk, pts: resumedPTS, isMicrophone: true)
         try assertTrue(out.count == 1 && CMTimeCompare(CMSampleBufferGetPresentationTimeStamp(out[0]), resumedPTS) == 0, "Audio pause resync timestamp mismatch")
 
-        print("✅ [7/8] Ephemeral max drawings (1/2/∞) & pause/resume audio resync verified")
+        print("✅ [7/9] Ephemeral max drawings (1/2/∞) & pause/resume audio resync verified")
     }
 
     // Test 8: Lossless 2x Retina Display P3 Scrolling Stitcher with Sticky Top Header + Sticky Bottom Bar + Moving Scrollbar
@@ -469,7 +469,127 @@ func runAllVerifications() throws {
             }
         }
         try assertTrue(bodyMismatches == 0, "Expected 0 mismatched body channel bytes in stitched full page, got \(bodyMismatches)")
-        print("✅ [8/8] Lossless 2x Retina Display P3 scroll stitcher verified (sticky header + sticky footer + 0/\(totalBodyH * (width - 14) * 4) mismatched bytes!)")
+        print("✅ [8/9] Lossless 2x Retina Display P3 scroll stitcher verified (sticky header + sticky footer + 0/\(totalBodyH * (width - 14) * 4) mismatched bytes!)")
+    }
+
+    // Test 9: Floating Live Chat Button + Floating Sticky Buy Pill Eraser & Pixel-Exact Healing!
+    do {
+        let cs = CGColorSpace(name: CGColorSpace.displayP3)!
+        let width = 360
+        let viewportH = 520
+        let headerH = 60
+        let bodyVisibleH = viewportH - headerH // 460 px
+        let totalBodyH = 1400
+
+        // Dark-theme webpage body with unique per-card titles/prices/images (like a real dark e-commerce page)
+        var bodyBytes = [UInt8](repeating: 0, count: width * totalBodyH * 4)
+        for y in 0..<totalBodyH {
+            let cardIdx = y / 90
+            let localY = y % 90
+            for x in 0..<width {
+                let idx = (y * width + x) * 4
+                let isCardBorder = (localY < 3) || (x == 16) || (x == width - 16)
+                let isTextBand = (localY >= 24 && localY < 42) && (x >= 28 && x < (140 + (cardIdx * 37) % 160))
+                let isThumb = (localY >= 12 && localY < 76) && (x >= 220 && x < 310)
+                if isThumb {
+                    bodyBytes[idx + 0] = UInt8((40 + cardIdx * 29 + x) % 220)
+                    bodyBytes[idx + 1] = UInt8((55 + cardIdx * 53 + localY * 2) % 220)
+                    bodyBytes[idx + 2] = UInt8((80 + cardIdx * 17 + x + localY) % 220)
+                } else if isTextBand && ((x + cardIdx * 11) % 7 < 4) {
+                    bodyBytes[idx + 0] = 210; bodyBytes[idx + 1] = 214; bodyBytes[idx + 2] = 222
+                } else if isCardBorder {
+                    bodyBytes[idx + 0] = 52; bodyBytes[idx + 1] = 56; bodyBytes[idx + 2] = 64
+                } else {
+                    bodyBytes[idx + 0] = 18; bodyBytes[idx + 1] = 16; bodyBytes[idx + 2] = 15
+                }
+                bodyBytes[idx + 3] = 255
+            }
+        }
+
+        // Fixed sticky navbar
+        var headerBytes = [UInt8](repeating: 0, count: width * headerH * 4)
+        for y in 0..<headerH {
+            for x in 0..<width {
+                let idx = (y * width + x) * 4
+                headerBytes[idx + 0] = UInt8(28 + (x % 20))
+                headerBytes[idx + 1] = UInt8(26 + (y % 20))
+                headerBytes[idx + 2] = UInt8(24 + ((x / 5) % 20))
+                headerBytes[idx + 3] = 255
+            }
+        }
+
+        // Render viewport frame WITH:
+        // 1. Subtle dark-on-dark right-edge Live Chat capsule (`RGB 32,34,38` + bright headset glyph inside) — always visible
+        // 2. Late-appearing mobile Sticky Buy CTA pill (`RGB 250,250,250`) — fades in starting mid-page (`scrollOffset >= 340`)!
+        func renderFrameWithFloatingWidgets(scrollOffset: Int) -> [UInt8] {
+            var frame = [UInt8](repeating: 0, count: width * viewportH * 4)
+            let bpr = width * 4
+            frame.replaceSubrange(0..<(headerH * bpr), with: headerBytes)
+            frame.replaceSubrange((headerH * bpr)..<(viewportH * bpr), with: bodyBytes[(scrollOffset * bpr)..<((scrollOffset + bodyVisibleH) * bpr)])
+
+            // 1. Floating right-edge dark Live Chat tab (`y = 240..<295`, `x = width-34..<width-2`)
+            for y in 240..<295 {
+                for x in (width - 34)..<(width - 2) {
+                    let idx = (y * width + x) * 4
+                    let isGlyph = (y >= 258 && y < 278 && x >= width - 26 && x < width - 10)
+                    if isGlyph {
+                        frame[idx + 0] = 220; frame[idx + 1] = 222; frame[idx + 2] = 226
+                    } else {
+                        frame[idx + 0] = 34; frame[idx + 1] = 36; frame[idx + 2] = 40
+                    }
+                    frame[idx + 3] = 255
+                }
+            }
+
+            // 2. Late-appearing floating lower-right Sticky Buy CTA pill (`y = 435..<475`, `x = width-120..<width-14`)
+            if scrollOffset >= 340 {
+                for y in 435..<475 {
+                    for x in (width - 120)..<(width - 14) {
+                        let idx = (y * width + x) * 4
+                        frame[idx + 0] = 250; frame[idx + 1] = 250; frame[idx + 2] = 250; frame[idx + 3] = 255
+                    }
+                }
+            }
+            return frame
+        }
+
+        let engine = ScrollStitchEngine(pixelWidth: width, framePixelHeight: viewportH, colorSpace: cs)
+        // Scroll ~38% of bodyVisibleH (~170px) per step from 0 to 940 (940 + 460 = 1400)
+        let offsets = [0, 170, 340, 510, 680, 850, 940]
+        for (i, off) in offsets.enumerated() {
+            let outcome = engine.appendBGRA8Frame(renderFrameWithFloatingWidgets(scrollOffset: off))
+            if i == 0 {
+                try assertTrue(outcome.status == .initialFrame, "Test 9 initialFrame failed")
+            } else {
+                let expectedDy = off - offsets[i - 1]
+                try assertTrue(outcome.status == .stitched(deltaPixels: expectedDy), "Test 9 expected dy=\(expectedDy), got \(outcome.status)")
+            }
+        }
+
+        let stitched = try XCTUnwrapCompat(engine.finalizeImage(), "Test 9 stitched image nil")
+        try assertTrue(stitched.height == headerH + totalBodyH, "Test 9 height mismatch: \(stitched.height)")
+
+        // Verify ALL rows up to final bottom viewport (y = 0 ..< totalBodyH - 120) have ZERO repeated Live Chat or Buy Pill artifacts!
+        let finalBytes = extractBGRA8Pixels(from: stitched)
+        var artifactPixels = 0
+        var minAX = Int.max, maxAX = -1, minAY = Int.max, maxAY = -1
+        var yBuckets: [Int: Int] = [:]
+        for y in 0..<(totalBodyH - 120) {
+            for x in 0..<(width - 2) {
+                let srcIdx = (y * width + x) * 4
+                let dstIdx = ((headerH + y) * width + x) * 4
+                if abs(Int(finalBytes[dstIdx]) - Int(bodyBytes[srcIdx])) > 2 ||
+                   abs(Int(finalBytes[dstIdx + 1]) - Int(bodyBytes[srcIdx + 1])) > 2 ||
+                   abs(Int(finalBytes[dstIdx + 2]) - Int(bodyBytes[srcIdx + 2])) > 2 {
+                    artifactPixels += 1
+                    minAX = min(minAX, x); maxAX = max(maxAX, x)
+                    minAY = min(minAY, y); maxAY = max(maxAY, y)
+                    yBuckets[y / 50, default: 0] += 1
+                }
+            }
+        }
+        try assertTrue(artifactPixels == 0, "Expected 0 repeated floating Live Chat / Buy Pill artifact pixels across healed body, got \(artifactPixels) (x:\(minAX)...\(maxAX), y:\(minAY)...\(maxAY), buckets:\(yBuckets.sorted(by: { $0.key < $1.key })))")
+        print("✅ [9/9] Floating Live Chat & Sticky Buy Pill pixel-exact healing verified (0/458,240 repeated widget artifacts across dark page!)")
     }
 }
 

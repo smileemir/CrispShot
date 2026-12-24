@@ -118,6 +118,10 @@ public final class OverlayCanvasView: NSView {
         commitActiveTextFieldIfNeeded()
         selectionRect = bounds
         delegate?.overlayCanvasDidActivateSelection(self)
+        if mode == .scrollSelection {
+            performStartScrollCapture()
+            return
+        }
         updateToolbarsVisibilityAndLayout()
         needsDisplay = true
     }
@@ -940,6 +944,12 @@ public final class OverlayCanvasView: NSView {
                 selectionRect = nil
             } else {
                 selectionRect = selectionRect?.standardized
+                // In Scrolling Capture mode, start auto-scrolling IMMEDIATELY on mouse release — zero extra "Start" click!
+                if mode == .scrollSelection, let valid = selectionRect, valid.width >= 40, valid.height >= 40 {
+                    interactionMode = .idle
+                    performStartScrollCapture()
+                    return
+                }
             }
         case .resizingSelection:
             if let sel = selectionRect?.standardized, sel.width >= 6, sel.height >= 6 {

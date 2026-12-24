@@ -49,7 +49,7 @@ private final class ScrollBorderWindow: NSWindow {
 // MARK: - Floating Live Scroll Preview & Controls HUD (Excluded from Capture!)
 
 private final class ScrollCaptureHUDPanel: NSPanel {
-    var onToggleAutoScroll: (() -> Void)?
+    var onEnableAccessibility: (() -> Void)?
     var onFinish: (() -> Void)?
     var onCancel: (() -> Void)?
 
@@ -57,7 +57,7 @@ private final class ScrollCaptureHUDPanel: NSPanel {
     private let previewImageView = NSImageView()
     private let statusLabel = NSTextField(labelWithString: "")
     private let sizeLabel = NSTextField(labelWithString: "")
-    private let autoToggleBtn = NSButton()
+    private let accessibilityBtn = NSButton()
     private let finishBtn = NSButton()
     private let cancelBtn = NSButton()
 
@@ -123,7 +123,10 @@ private final class ScrollCaptureHUDPanel: NSPanel {
         sizeLabel.textColor = NSColor(srgbRed: 0.38, green: 0.72, blue: 1.0, alpha: 1.0)
         sizeLabel.alignment = .center
 
-        configurePillButton(autoToggleBtn, bg: NSColor.white.withAlphaComponent(0.14), action: #selector(autoClicked))
+        configurePillButton(accessibilityBtn, bg: NSColor(srgbRed: 0.04, green: 0.52, blue: 1.0, alpha: 0.35), action: #selector(accessibilityClicked))
+        setButtonTitle(accessibilityBtn, title: L10n.scrollEnableAuto, symbol: "hand.point.up.left.fill")
+        accessibilityBtn.isHidden = true
+
         configurePillButton(finishBtn, bg: NSColor(srgbRed: 0.04, green: 0.52, blue: 1.0, alpha: 0.96), action: #selector(finishClicked))
         configurePillButton(cancelBtn, bg: NSColor.white.withAlphaComponent(0.10), action: #selector(cancelClicked))
 
@@ -140,7 +143,7 @@ private final class ScrollCaptureHUDPanel: NSPanel {
             previewImageView,
             sizeLabel,
             statusLabel,
-            autoToggleBtn,
+            accessibilityBtn,
             bottomRow
         ])
         stack.orientation = .vertical
@@ -154,8 +157,8 @@ private final class ScrollCaptureHUDPanel: NSPanel {
             stack.bottomAnchor.constraint(equalTo: effectView.bottomAnchor, constant: -10),
             stack.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 10),
             stack.trailingAnchor.constraint(equalTo: effectView.trailingAnchor, constant: -10),
-            autoToggleBtn.widthAnchor.constraint(equalToConstant: 152),
-            autoToggleBtn.heightAnchor.constraint(equalToConstant: 26),
+            accessibilityBtn.widthAnchor.constraint(equalToConstant: 152),
+            accessibilityBtn.heightAnchor.constraint(equalToConstant: 26),
             bottomRow.widthAnchor.constraint(equalToConstant: 152),
             finishBtn.heightAnchor.constraint(equalToConstant: 28),
             cancelBtn.heightAnchor.constraint(equalToConstant: 28)
@@ -192,7 +195,6 @@ private final class ScrollCaptureHUDPanel: NSPanel {
         pixelWidth: Int,
         pixelHeight: Int,
         scale: CGFloat,
-        isAutoScrolling: Bool,
         needsAccessibility: Bool,
         statusText: String
     ) {
@@ -202,17 +204,7 @@ private final class ScrollCaptureHUDPanel: NSPanel {
         let scaleStr = scale > 1.0 ? " • \(Int(scale.rounded()))x" : ""
         sizeLabel.stringValue = "\(pixelWidth) × \(pixelHeight) px\(scaleStr)"
         statusLabel.stringValue = statusText
-
-        if isAutoScrolling {
-            setButtonTitle(autoToggleBtn, title: L10n.scrollPauseAuto, symbol: "pause.fill")
-            autoToggleBtn.layer?.backgroundColor = NSColor.systemOrange.withAlphaComponent(0.32).cgColor
-        } else if needsAccessibility {
-            setButtonTitle(autoToggleBtn, title: L10n.scrollEnableAuto, symbol: "hand.point.up.left.fill")
-            autoToggleBtn.layer?.backgroundColor = NSColor(srgbRed: 0.04, green: 0.52, blue: 1.0, alpha: 0.35).cgColor
-        } else {
-            setButtonTitle(autoToggleBtn, title: L10n.scrollResumeAuto, symbol: "arrow.down.circle.fill")
-            autoToggleBtn.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.16).cgColor
-        }
+        accessibilityBtn.isHidden = !needsAccessibility
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -233,26 +225,19 @@ private final class ScrollCaptureHUDPanel: NSPanel {
         super.mouseUp(with: event)
     }
 
-    @objc private func autoClicked() { onToggleAutoScroll?() }
+    @objc private func accessibilityClicked() { onEnableAccessibility?() }
     @objc private func finishClicked() { onFinish?() }
     @objc private func cancelClicked() { onCancel?() }
 }
 
-// MARK: - Native Retina Region Frame Grabber (SCStream, Excludes CrispShot Completely)
+// MARK: - Native Retina Region Frame Grabber (SCStream, Excludes CrispShot & Cursor Completely)
 
 private final class ScrollRegionStreamReceiver: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.crispshot.scrollFrames", qos: .userInitiated)
-    private let ciContext = CIContext(options: [.useSoftwareRenderer: false, .cacheIntermediates: false])
-    private let colorSpace: CGColorSpace
-
     private var latestPixelBuffer: CVPixelBuffer?
-    private var lastFrameTick: CFAbsoluteTime = 0
+    private var frameSequence: UInt64 = 0
+    private var lastManualTick: CFAbsoluteTime = 0
     var onNewFrameForManualMode: (() -> Void)?
-
-    init(colorSpace: CGColorSpace) {
-        self.colorSpace = colorSpace
-        super.init()
-    }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .screen,
@@ -266,15 +251,16 @@ private final class ScrollRegionStreamReceiver: NSObject, SCStreamOutput, SCStre
         }
 
         latestPixelBuffer = pixelBuffer
+        frameSequence &+= 1
         let now = CFAbsoluteTimeGetCurrent()
-        if now - lastFrameTick >= 0.14 {
-            lastFrameTick = now
+        if now - lastManualTick >= 0.11 {
+            lastManualTick = now
             onNewFrameForManualMode?()
         }
     }
 
     /// Snapshots the latest native Retina BGRA8 pixel buffer into raw bytes (100% untouched physical pixels).
-    func snapshotLatestBGRA8(expectedWidth: Int, expectedHeight: Int) -> [UInt8]? {
+    func snapshotLatestBGRA8(expectedWidth: Int, expectedHeight: Int) -> (bytes: [UInt8], seq: UInt64)? {
         queue.sync {
             guard let pb = latestPixelBuffer else { return nil }
             let w = CVPixelBufferGetWidth(pb)
@@ -300,7 +286,7 @@ private final class ScrollRegionStreamReceiver: NSObject, SCStreamOutput, SCStre
                     }
                 }
             }
-            return out
+            return (out, frameSequence)
         }
     }
 
@@ -369,7 +355,6 @@ public final class ScrollCaptureSessionController {
         } ?? NSScreen.main
         self.activeScreen = targetScreen
 
-        // Convert top-left display points -> AppKit screen coordinates
         let appKitRect = CGRect(
             x: display.screenFrame.minX + alignedRect.minX,
             y: display.screenFrame.maxY - alignedRect.maxY,
@@ -377,24 +362,28 @@ public final class ScrollCaptureSessionController {
             height: alignedRect.height
         )
 
-        // 1. Initialize lossless stitch engine with initial frozen frame (0th frame from CapturedDisplay or first SCStream frame)
         let engine = ScrollStitchEngine(
             pixelWidth: pxW,
             framePixelHeight: pxH,
             colorSpace: display.colorSpace,
-            maxOutputPixelHeight: 32_768
+            maxOutputPixelHeight: 48_000
         )
         self.stitchEngine = engine
 
-        // 2. Show subtle translucent blue boundary frame (click-through & excluded from capture)
         let border = ScrollBorderWindow(appKitRect: appKitRect)
         border.orderFrontRegardless()
         self.borderWindow = border
 
-        // 3. Show live preview HUD panel positioned outside selection (or top-right if full screen)
-        let hudFrame = Self.computeHUDFrame(appKitRect: appKitRect, screenFrame: display.screenFrame)
+        let canAutoScroll = AXIsProcessTrusted()
+        self.isAutoScrolling = canAutoScroll
+
+        let hudFrame = Self.computeHUDFrame(
+            appKitRect: appKitRect,
+            screenFrame: display.screenFrame,
+            needsAccessibility: !canAutoScroll
+        )
         let hud = ScrollCaptureHUDPanel(frame: hudFrame)
-        hud.onToggleAutoScroll = { [weak self] in self?.toggleAutoScrollClicked() }
+        hud.onEnableAccessibility = { [weak self] in self?.promptAccessibilityAndResumeAuto() }
         hud.onFinish = { [weak self] in self?.finishAndOpenEditor() }
         hud.onCancel = { [weak self] in self?.cancel() }
         hud.orderFrontRegardless()
@@ -402,16 +391,14 @@ public final class ScrollCaptureSessionController {
 
         installKeyMonitors()
 
-        // Default to Auto-Scroll when macOS Accessibility is trusted; otherwise run live Manual Scroll right away
-        let canAutoScroll = AXIsProcessTrusted()
-        self.isAutoScrolling = canAutoScroll
+        // Always auto-scroll immediately from top to bottom when Accessibility is enabled!
+        // Falls back smoothly to live manual scrolling if Accessibility isn't granted yet.
 
         hud.update(
             thumbnail: nil,
             pixelWidth: pxW,
             pixelHeight: pxH,
             scale: scale,
-            isAutoScrolling: canAutoScroll,
             needsAccessibility: !canAutoScroll,
             statusText: canAutoScroll ? L10n.scrollStatusAuto : L10n.scrollStatusManual
         )
@@ -419,12 +406,17 @@ public final class ScrollCaptureSessionController {
         Task { @MainActor in
             do {
                 try await self.startStream(display: display, sourceRect: alignedRect, pxW: pxW, pxH: pxH)
-                // Seed initial frame once stream delivers first clean live frame
-                try? await Task.sleep(nanoseconds: 140_000_000)
-                await self.captureAndStitchCurrentFrame(allowTinyMove: true)
+                // Wait briefly for first live Retina frame (up to 250ms)
+                for _ in 0..<8 {
+                    if let snap = self.streamReceiver?.snapshotLatestBGRA8(expectedWidth: pxW, expectedHeight: pxH) {
+                        await self.stitchRawFrame(snap.bytes)
+                        break
+                    }
+                    try? await Task.sleep(nanoseconds: 30_000_000)
+                }
 
                 if self.isActive && self.isAutoScrolling {
-                    self.startAutoScrollLoop()
+                    self.startFastAutoScrollLoop()
                 }
             } catch {
                 self.cleanup()
@@ -448,10 +440,13 @@ public final class ScrollCaptureSessionController {
         let scale = activeDisplay?.backingScaleFactor ?? 2.0
         let colorSpace = activeDisplay?.colorSpace ?? CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
         let targetScreen = activeScreen
+        let pxW = activePixelWidth
+        let pxH = activePixelHeight
 
         Task { @MainActor in
-            // Grab one final settled frame before finalizing
-            await self.captureAndStitchCurrentFrame(allowTinyMove: true)
+            if let snap = self.streamReceiver?.snapshotLatestBGRA8(expectedWidth: pxW, expectedHeight: pxH) {
+                await self.stitchRawFrame(snap.bytes)
+            }
 
             let engineRef = self.stitchEngine
             let finalImage: CGImage? = await withCheckedContinuation { continuation in
@@ -484,7 +479,7 @@ public final class ScrollCaptureSessionController {
         }
     }
 
-    // MARK: - Stream Setup (100% Native Retina BGRA8, CrispShot Excluded)
+    // MARK: - Stream Setup (30 FPS High-Speed Native Retina BGRA8, CrispShot & Cursor Excluded)
 
     private func startStream(display: CapturedDisplay, sourceRect: CGRect, pxW: Int, pxH: Int) async throws {
         let shareable = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -501,10 +496,10 @@ public final class ScrollCaptureSessionController {
         config.width = pxW
         config.height = pxH
         config.scalesToFit = false
-        config.minimumFrameInterval = CMTime(value: 1, timescale: 15) // 15 FPS lightweight high-res sampling
+        config.minimumFrameInterval = CMTime(value: 1, timescale: 30) // Fast 30 FPS sampling for quick adaptive settle!
         config.queueDepth = 4
         config.pixelFormat = kCVPixelFormatType_32BGRA
-        config.showsCursor = false // Never capture mouse cursor inside stitched webpage!
+        config.showsCursor = false // Mouse cursor NEVER appears in stitched screenshots!
         config.capturesAudio = false
         if let csName = display.colorSpace.name {
             config.colorSpaceName = csName
@@ -512,11 +507,13 @@ public final class ScrollCaptureSessionController {
             config.colorSpaceName = CGColorSpace.displayP3
         }
 
-        let receiver = ScrollRegionStreamReceiver(colorSpace: display.colorSpace)
+        let receiver = ScrollRegionStreamReceiver()
         receiver.onNewFrameForManualMode = { [weak self] in
             Task { @MainActor in
                 guard let self, self.isActive, !self.isFinishing, !self.isAutoScrolling else { return }
-                await self.captureAndStitchCurrentFrame(allowTinyMove: false)
+                if let snap = self.streamReceiver?.snapshotLatestBGRA8(expectedWidth: self.activePixelWidth, expectedHeight: self.activePixelHeight) {
+                    await self.stitchRawFrame(snap.bytes)
+                }
             }
         }
 
@@ -536,19 +533,9 @@ public final class ScrollCaptureSessionController {
         self.streamReceiver = nil
     }
 
-    // MARK: - Auto-Scroll Engine (Smooth Browser-Friendly Scroll Bursts + Bottom Detection)
+    // MARK: - Ultra-Fast Adaptive-Settle Auto-Scroll (Zero Mouse Trapping, Reaches True Bottom)
 
-    private func toggleAutoScrollClicked() {
-        if isAutoScrolling {
-            // Pause Auto-Scroll -> User can continue manually or click Done!
-            isAutoScrolling = false
-            autoScrollTask?.cancel()
-            autoScrollTask = nil
-            updateHUDStatus(statusText: L10n.scrollStatusManual)
-            return
-        }
-
-        // Check macOS Accessibility permission needed to dispatch synthetic scroll wheel events
+    private func promptAccessibilityAndResumeAuto() {
         if !AXIsProcessTrusted() {
             let promptKey = "AXTrustedCheckOptionPrompt" as CFString
             let opts = [promptKey: true] as CFDictionary
@@ -556,101 +543,257 @@ public final class ScrollCaptureSessionController {
             updateHUDStatus(statusText: L10n.scrollAccessibilityNeeded)
             return
         }
-
         isAutoScrolling = true
         updateHUDStatus(statusText: L10n.scrollStatusAuto)
-        startAutoScrollLoop()
+        startFastAutoScrollLoop()
     }
 
-    private func startAutoScrollLoop() {
+    private func resolveTargetWindowPID(at cgPoint: CGPoint) -> pid_t? {
+        let myPID = ProcessInfo.processInfo.processIdentifier
+        guard let infoList = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+            return nil
+        }
+        for info in infoList {
+            guard let pid = info[kCGWindowOwnerPID as String] as? pid_t,
+                  pid != myPID,
+                  let layer = info[kCGWindowLayer as String] as? Int,
+                  layer == 0,
+                  let boundsDict = info[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: boundsDict as CFDictionary),
+                  rect.contains(cgPoint) else {
+                continue
+            }
+            return pid
+        }
+        return nil
+    }
+
+    private func startFastAutoScrollLoop() {
         autoScrollTask?.cancel()
         guard let display = activeDisplay else { return }
 
-        // Compute target scroll center in top-left global CGDisplay coordinates
+        // Probe points inside the capture rect (primary: main body away from sidebars & right-edge chat tabs;
+        // alternates: center & right-middle in case a page has a fixed left sidebar or non-scrollable column)
         let cgDisplayBounds = CGDisplayBounds(display.displayID)
-        let targetCGPoint = CGPoint(
-            x: cgDisplayBounds.minX + activeSelectionInDisplayPoints.midX,
-            y: cgDisplayBounds.minY + activeSelectionInDisplayPoints.minY + activeSelectionInDisplayPoints.height * 0.48
+        let sel = activeSelectionInDisplayPoints
+        let probePoints: [CGPoint] = [
+            CGPoint(x: cgDisplayBounds.minX + sel.minX + sel.width * 0.35, y: cgDisplayBounds.minY + sel.minY + sel.height * 0.45),
+            CGPoint(x: cgDisplayBounds.minX + sel.midX, y: cgDisplayBounds.minY + sel.midY),
+            CGPoint(x: cgDisplayBounds.minX + sel.minX + sel.width * 0.68, y: cgDisplayBounds.minY + sel.minY + sel.height * 0.55)
+        ]
+        var probeIdx = 0
+        let targetPID = resolveTargetWindowPID(at: probePoints[0]) ?? resolveTargetWindowPID(at: probePoints[1])
+
+        // Re-activate the target browser/app ONCE so it has a live keyWindow while our non-activating HUD stays on top
+        if let pid = targetPID {
+            NSRunningApplication(processIdentifier: pid)?.activate()
+        }
+
+        // Event source with ZERO local-event suppression so user's physical mouse/trackpad is NEVER frozen or trapped!
+        let eventSource = CGEventSource(stateID: .hidSystemState)
+        eventSource?.localEventsSuppressionInterval = 0.0
+
+        let captureAppKitBox = CGRect(
+            x: display.screenFrame.minX + sel.minX,
+            y: display.screenFrame.maxY - sel.maxY,
+            width: sel.width,
+            height: sel.height
         )
 
-        // Position cursor once inside the webpage viewport so Safari/Chrome/Opera/Slack receive scroll events cleanly
-        // (Remember: showsCursor = false on SCStream, so cursor never appears in the stitched PNG!)
-        CGWarpMouseCursorPosition(targetCGPoint)
-        CGAssociateMouseAndMouseCursorPosition(boolean_t(1))
-
-        // Scroll ~38% of viewport height per step so ~62% overlap guarantees rock-solid lossless pixel alignment
-        let stepPoints = max(140, min(420, Int((activeSelectionInDisplayPoints.height * 0.38).rounded())))
+        // Scroll ~38% of viewport height per step (~95-120ms adaptive settle = blazing fast!)
+        // Leaves ~62% overlap so even mid-screen floating Live Chat buttons + bottom-right Buy pills
+        // move completely clear of sticky headers on the very next frame and are 100% healed!
+        var currentStepPoints = max(170, min(460, Int((sel.height * 0.38).rounded())))
+        let minStepPoints = max(100, Int((sel.height * 0.22).rounded()))
 
         autoScrollTask = Task { @MainActor [weak self] in
             guard let self else { return }
             var consecutiveNoMove = 0
+            var consecutiveMiss = 0
+            var postToPidFailed = false
+            var lastMouseAppKit = NSEvent.mouseLocation
+            let pxW = self.activePixelWidth
+            let pxH = self.activePixelHeight
 
             while !Task.isCancelled && self.isActive && self.isAutoScrolling && !self.isFinishing {
-                // Dispatch smooth segmented pixel wheel burst (6 micro-ticks)
-                let ticks = 6
-                let perTick = -Int32(max(12, stepPoints / ticks))
-                for _ in 0..<ticks {
-                    guard !Task.isCancelled && self.isAutoScrolling else { break }
-                    if let ev = CGEvent(
-                        scrollWheelEvent2Source: nil,
-                        units: .pixel,
-                        wheelCount: 1,
-                        wheel1: perTick,
-                        wheel2: 0,
-                        wheel3: 0
-                    ) {
-                        ev.location = targetCGPoint
-                        ev.post(tap: .cghidEventTap)
+                let preScrollBytes = self.streamReceiver?.snapshotLatestBGRA8(expectedWidth: pxW, expectedHeight: pxH)?.bytes
+
+                let targetCGPoint = probePoints[probeIdx % probePoints.count]
+                let boostMultiplier = (consecutiveNoMove >= 2) ? 2 : 1
+                let totalDelta = currentStepPoints * boostMultiplier
+                let ticks = 3
+                let perTick = -Int32(max(24, totalDelta / ticks))
+
+                // Check current mouse state: NEVER fight the user's hand or disturb hovering over the HUD Done/Cancel buttons!
+                let mouseAppKit = NSEvent.mouseLocation
+                let isUserMovingMouse = hypot(mouseAppKit.x - lastMouseAppKit.x, mouseAppKit.y - lastMouseAppKit.y) >= 2.0
+                lastMouseAppKit = mouseAppKit
+                let isHoveringHUD = self.hudPanel?.frame.insetBy(dx: -12, dy: -12).contains(mouseAppKit) ?? false
+                let isCursorInsideBox = captureAppKitBox.contains(mouseAppKit)
+
+                var usedPostToPid = false
+
+                if isCursorInsideBox {
+                    // Cursor is already inside the target capture area -> post crisp HID scroll burst directly
+                    for _ in 0..<ticks {
+                        guard !Task.isCancelled && self.isAutoScrolling && !self.isFinishing else { break }
+                        if let ev = CGEvent(
+                            scrollWheelEvent2Source: eventSource,
+                            units: .pixel,
+                            wheelCount: 1,
+                            wheel1: perTick,
+                            wheel2: 0,
+                            wheel3: 0
+                        ) {
+                            ev.location = targetCGPoint
+                            ev.post(tap: .cghidEventTap)
+                        }
+                        try? await Task.sleep(nanoseconds: 7_000_000)
                     }
-                    try? await Task.sleep(nanoseconds: 22_000_000) // 22ms smooth cadence
+                } else if let pid = targetPID, !postToPidFailed {
+                    // Cursor is OUTSIDE capture area (freely moved by user!) -> post directly to target app PID
+                    // without touching or trapping the user's physical mouse cursor at all!
+                    usedPostToPid = true
+                    for _ in 0..<ticks {
+                        guard !Task.isCancelled && self.isAutoScrolling && !self.isFinishing else { break }
+                        if let ev = CGEvent(
+                            scrollWheelEvent2Source: eventSource,
+                            units: .pixel,
+                            wheelCount: 1,
+                            wheel1: perTick,
+                            wheel2: 0,
+                            wheel3: 0
+                        ) {
+                            ev.location = targetCGPoint
+                            ev.postToPid(pid)
+                        }
+                        try? await Task.sleep(nanoseconds: 7_000_000)
+                    }
+                } else if !isUserMovingMouse && !isHoveringHUD {
+                    // Fallback for nested sub-viewports (e.g. Chrome DevTools Device Emulation) that require HID pointer routing:
+                    // ONLY when the user's mouse is completely stationary and NOT over the HUD, perform a ~4ms
+                    // micro-burst and IMMEDIATELY restore the cursor back to where the user left it!
+                    let savedCG = CGEvent(source: nil)?.location
+                    CGWarpMouseCursorPosition(targetCGPoint)
+                    for _ in 0..<ticks {
+                        guard !Task.isCancelled && self.isAutoScrolling && !self.isFinishing else { break }
+                        if let ev = CGEvent(
+                            scrollWheelEvent2Source: eventSource,
+                            units: .pixel,
+                            wheelCount: 1,
+                            wheel1: perTick,
+                            wheel2: 0,
+                            wheel3: 0
+                        ) {
+                            ev.location = targetCGPoint
+                            ev.post(tap: .cghidEventTap)
+                        }
+                        try? await Task.sleep(nanoseconds: 1_500_000)
+                    }
+                    if let savedCG {
+                        CGWarpMouseCursorPosition(savedCG)
+                    }
                 }
 
-                // Wait for browser smooth-scroll inertia & lazy images to settle crisply
-                try? await Task.sleep(nanoseconds: 280_000_000)
+                // Adaptive settle wait:
+                // Wait 65ms for browser render, then poll every 30ms until two consecutive frames are motionless!
+                try? await Task.sleep(nanoseconds: 65_000_000)
                 guard !Task.isCancelled && self.isActive && self.isAutoScrolling && !self.isFinishing else { break }
 
-                let outcome = await self.captureAndStitchCurrentFrame(allowTinyMove: false)
+                var settledBytes: [UInt8]? = nil
+                var prevPoll = self.streamReceiver?.snapshotLatestBGRA8(expectedWidth: pxW, expectedHeight: pxH)?.bytes
+
+                for pollIdx in 0..<9 {
+                    try? await Task.sleep(nanoseconds: 30_000_000)
+                    guard !Task.isCancelled && self.isActive && self.isAutoScrolling && !self.isFinishing else { break }
+                    guard let curPoll = self.streamReceiver?.snapshotLatestBGRA8(expectedWidth: pxW, expectedHeight: pxH)?.bytes else {
+                        continue
+                    }
+
+                    if pollIdx == 0, let pre = preScrollBytes,
+                       ScrollStitchEngine.framesAreSettled(pre, curPoll, width: pxW, height: pxH) {
+                        prevPoll = curPoll
+                        continue
+                    }
+
+                    if let prev = prevPoll,
+                       ScrollStitchEngine.framesAreSettled(prev, curPoll, width: pxW, height: pxH) {
+                        settledBytes = curPoll
+                        break
+                    }
+                    prevPoll = curPoll
+                }
+
+                guard !Task.isCancelled && self.isActive && self.isAutoScrolling && !self.isFinishing else { break }
+                let frameToStitch = settledBytes ?? prevPoll
+                guard let frameBytes = frameToStitch else { continue }
+
+                let outcome = await self.stitchRawFrame(frameBytes)
                 guard let outcome else { continue }
 
                 switch outcome.status {
-                case .stitched:
+                case .stitched(let dy):
                     consecutiveNoMove = 0
+                    consecutiveMiss = 0
+                    let scale = self.activeDisplay?.backingScaleFactor ?? 2.0
+                    let logicalDy = Double(dy) / Double(max(1.0, scale))
+                    let idealDy = Double(sel.height) * 0.38
+                    if logicalDy > idealDy * 1.35 {
+                        currentStepPoints = max(minStepPoints, Int(Double(currentStepPoints) * 0.78))
+                    } else if logicalDy < idealDy * 0.45 && currentStepPoints < 760 {
+                        currentStepPoints = min(760, Int(Double(currentStepPoints) * 1.30))
+                    }
+
                 case .noMovement:
+                    // If user is actively dragging/moving mouse outside box or hovering HUD without sending scroll, wait patiently
+                    if !isCursorInsideBox && (isUserMovingMouse || isHoveringHUD) && postToPidFailed {
+                        continue
+                    }
+                    if usedPostToPid && !postToPidFailed {
+                        // Browser sub-frame ignored postToPid -> switch to non-trapping stationary micro-burst rescue and retry immediately!
+                        postToPidFailed = true
+                        continue
+                    }
                     consecutiveNoMove += 1
-                    if consecutiveNoMove >= 3 {
-                        // Reached the exact bottom of the webpage -> auto-finish cleanly into the annotation editor!
+                    probeIdx += 1
+                    if consecutiveNoMove == 2 {
+                        try? await Task.sleep(nanoseconds: 160_000_000)
+                    }
+                    if consecutiveNoMove >= 4 {
                         self.isAutoScrolling = false
                         self.updateHUDStatus(statusText: L10n.scrollReachedBottom)
-                        try? await Task.sleep(nanoseconds: 250_000_000)
+                        try? await Task.sleep(nanoseconds: 150_000_000)
                         if self.isActive && !self.isFinishing {
                             self.finishAndOpenEditor()
                         }
                         return
                     }
-                case .reachedMaxHeight:
-                    self.isAutoScrolling = false
-                    self.updateHUDStatus(statusText: L10n.scrollMaxHeightReached)
-                    return
-                case .initialFrame, .matchNotFound:
-                    consecutiveNoMove += 1
-                    if consecutiveNoMove >= 4 {
+
+                case .matchNotFound:
+                    consecutiveMiss += 1
+                    currentStepPoints = max(minStepPoints, Int(Double(currentStepPoints) * 0.65))
+                    if consecutiveMiss >= 6 {
                         self.isAutoScrolling = false
                         self.updateHUDStatus(statusText: L10n.scrollStatusManual)
                         return
                     }
+
+                case .reachedMaxHeight:
+                    self.isAutoScrolling = false
+                    self.updateHUDStatus(statusText: L10n.scrollMaxHeightReached)
+                    return
+
+                case .initialFrame:
+                    break
                 }
             }
         }
     }
 
     @discardableResult
-    private func captureAndStitchCurrentFrame(allowTinyMove: Bool) async -> ScrollStitchFrameOutcome? {
-        guard let receiver = streamReceiver, let engine = stitchEngine else { return nil }
+    private func stitchRawFrame(_ rawBytes: [UInt8]) async -> ScrollStitchFrameOutcome? {
+        guard let engine = stitchEngine else { return nil }
         let pxW = activePixelWidth
-        let pxH = activePixelHeight
-        guard let rawBytes = receiver.snapshotLatestBGRA8(expectedWidth: pxW, expectedHeight: pxH) else {
-            return nil
-        }
 
         let result: (ScrollStitchFrameOutcome, CGImage?) = await withCheckedContinuation { continuation in
             stitchQueue.async {
@@ -682,7 +825,6 @@ public final class ScrollCaptureSessionController {
                 pixelWidth: pxW,
                 pixelHeight: outcome.totalPixelHeight,
                 scale: scale,
-                isAutoScrolling: isAutoScrolling,
                 needsAccessibility: !AXIsProcessTrusted(),
                 statusText: statusText
             )
@@ -699,7 +841,6 @@ public final class ScrollCaptureSessionController {
             pixelWidth: activePixelWidth,
             pixelHeight: totalH,
             scale: scale,
-            isAutoScrolling: isAutoScrolling,
             needsAccessibility: !AXIsProcessTrusted(),
             statusText: statusText
         )
@@ -710,9 +851,9 @@ public final class ScrollCaptureSessionController {
     private func installKeyMonitors() {
         removeKeyMonitors()
         globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 { // Esc cancels
+            if event.keyCode == 53 {
                 Task { @MainActor in self?.cancel() }
-            } else if event.keyCode == 36 || event.keyCode == 76 { // Enter finishes & opens editor
+            } else if event.keyCode == 36 || event.keyCode == 76 {
                 Task { @MainActor in self?.finishAndOpenEditor() }
             }
         }
@@ -753,9 +894,9 @@ public final class ScrollCaptureSessionController {
         activeDisplay = nil
     }
 
-    private static func computeHUDFrame(appKitRect: CGRect, screenFrame: CGRect) -> CGRect {
+    private static func computeHUDFrame(appKitRect: CGRect, screenFrame: CGRect, needsAccessibility: Bool) -> CGRect {
         let hudW: CGFloat = 174
-        let hudH: CGFloat = 338
+        let hudH: CGFloat = needsAccessibility ? 314 : 284
         let gap: CGFloat = 14
 
         var x = appKitRect.maxX + gap
@@ -764,7 +905,6 @@ public final class ScrollCaptureSessionController {
             if leftX >= screenFrame.minX + 12 {
                 x = leftX
             } else {
-                // Full-screen selection: anchor cleanly at bottom-right Dock-aligned area (never blocks center content)
                 x = screenFrame.maxX - hudW - 18
             }
         }
