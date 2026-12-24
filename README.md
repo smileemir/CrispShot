@@ -15,7 +15,7 @@
 
 *A free, open-source, ultra-lightweight (~790 KB) native alternative to **Lightshot** and **CleanShot X** — built for people who refuse blurry screenshots, compressed screen recordings, or bloated Electron apps.*
 
-[Features](#-why-crispshot) · [Install & Build](#-quick-install-build-from-source) · [How to Use](#-complete-feature--usage-guide) · [Keyboard Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [AI / LLM Prompts](#-ready-to-use-ai--llm-prompts) · [Contributing](./CONTRIBUTING.md)
+[Features](#-why-crispshot) · [Install & Build](#-quick-install-build-from-source) · [How to Use](#-complete-feature--usage-guide) · [Keyboard Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [AI Auto-Install](#-one-prompt-ai-install--setup-claude-chatgpt-gemini-grok) · [Contributing](./CONTRIBUTING.md)
 
 </div>
 
@@ -190,21 +190,36 @@ CrispShot includes a built-in verification target (`swift run CrispShotVerify`) 
 
 ---
 
-## Ready-to-Use AI / LLM Prompts
+## One-Prompt AI Install & Setup (Claude, ChatGPT, Gemini, Grok)
 
-Want to customize CrispShot, add a new drawing tool, translate it into your language, or audit the Swift code with **Claude, ChatGPT, Gemini, or Grok**?
-
-Check out **[`PROMPTS.md`](./PROMPTS.md)** for our full prompt playbook, or copy this quick-start prompt right away:
+Don't want to type terminal commands manually? Just copy and paste this prompt into **Claude, ChatGPT, Gemini, Grok**, or any macOS coding agent — it will install CrispShot end-to-end without interrupting you, launch it in your menu bar, and then offer to personalize your shortcuts and settings:
 
 ```text
-You are a senior macOS Swift/AppKit/ScreenCaptureKit engineer helping me extend CrispShot (https://github.com/smileemir/CrispShot), a zero-dependency open-source lossless macOS screenshot & 60/120 FPS screen recorder.
-Preserve all core invariants:
-- 100% bit-exact physical Retina Display P3 lossless PNG screenshots
-- CrispShot's own UI always excluded from video via SCContentFilter
-- Pure native Swift, zero third-party bloat, and 7/7 passing `swift run CrispShotVerify` checks.
+Install CrispShot (https://github.com/smileemir/CrispShot) on my Mac right now.
 
-Inspect `Package.swift` and `Sources/CrispShotCore/`, then help me implement: <DESCRIBE YOUR IDEA HERE>
+PHASE 1 — FULL AUTONOMOUS INSTALLATION (DO NOT ASK QUESTIONS BEFORE INSTALLING):
+1. Verify macOS 14.0+ and Swift Command Line Tools (`swift --version`). If Command Line Tools are missing, tell me to run `xcode-select --install` and stop.
+2. Clone `https://github.com/smileemir/CrispShot.git` into `~/CrispShot` (or pull latest if it already exists).
+3. Run `./scripts/setup_local_cert.sh` so a persistent local signing certificate keeps macOS Screen Recording permissions intact across updates.
+4. Run `swift run CrispShotVerify` and confirm all 7 lossless & audio checks pass.
+5. Run `./scripts/build_app.sh`, copy `CrispShot.app` into `/Applications/CrispShot.app`, and launch it with `open /Applications/CrispShot.app`.
+6. Remind me in 1 line to enable Screen Recording permission under System Settings → Privacy & Security → Screen & System Audio Recording → CrispShot (and Microphone permission when prompted on first video recording).
+
+PHASE 2 — OFFER PERSONALIZATION (ONLY AFTER INSTALLATION & LAUNCH SUCCEED):
+Ask me: "CrispShot is installed and running in your menu bar! Would you like to personalize your shortcuts and settings, or keep the defaults?"
+If I want to customize, walk me concisely through these key options and apply my choices directly via `defaults write com.crispshot.app ...` (inspecting exact keys in `~/CrispShot/Sources/CrispShotCore/Settings/AppSettings.swift`) and restart CrispShot so they take effect immediately:
+- **Interface Language:** English (default), Türkçe, Deutsch, Français, Español
+- **Global Shortcuts:** Screenshot (`⌘⇧2`), Start Video (`⌘⇧6`), Stop Video (`⌘⇧7`, or same key as Start to toggle), Undo Last Video Drawing (`⌥⌘Z` / `⌫` / `⌥⎋`), Clear All Video Drawings (`⌥⌘X`)
+- **Save Folders:** Screenshots folder & Videos folder (default: `~/Desktop`, can be separate)
+- **Screenshot Quality & Behavior:** Retina 144 DPI (default) vs Raw 72 DPI, Pixel Magnifier Loupe (default Off), Cursor in Screenshots (default Off)
+- **Video Quality & FPS:** Ultra Native HEVC `.mp4` (default), Master Lossless ProRes 4444 `.mov`, or Compact H.264 `.mp4`; Frame Rate `30 / 60 / 120 FPS (Gaming)`
+- **Video Audio:** System Audio (default On), Microphone (default On, Automatic external-first with live hot-swap), Auto-Ducking background video while speaking (default On)
+- **Live Video Drawing & Cursor:** Temporary max drawings limit (`Unlimited`, `1` auto-replace, `2`, `3`, `5`), Show Cursor in Video (default On)
+- **Video Privacy:** Hide all macOS notification banners (default On) & specific apps to hide from video (e.g. WhatsApp, Telegram, Slack, Mail, Discord)
+- **Convenience:** Auto-copy saved video file to clipboard (`⌘V` to share, default On), Sound feedback (default On), Launch at Login
 ```
+
+Looking for more prompts to **extend CrispShot, add new tools, translate to another language, or audit the Swift code**? See **[`PROMPTS.md`](./PROMPTS.md)**.
 
 ---
 
