@@ -14,6 +14,7 @@ public final class OverlayCoordinator {
     private var isCapturing = false
 
     public var onSavedFile: ((URL) -> Void)?
+    public var onStartScrollCapture: ((CapturedDisplay, CGRect) -> Void)?
     public var onStartVideoRecording: ((CapturedDisplay, CGRect) -> Void)?
 
     public init() {}
@@ -287,6 +288,14 @@ extension OverlayCoordinator: OverlayCanvasViewDelegate {
             } catch {
                 presentErrorAlert(message: error.localizedDescription)
             }
+        }
+    }
+
+    func overlayCanvas(_ canvas: OverlayCanvasView, didRequestStartScrollCapture selection: CGRect) {
+        let display = canvas.capturedDisplay
+        dismissOverlays()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { [weak self] in
+            self?.onStartScrollCapture?(display, selection)
         }
     }
 

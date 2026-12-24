@@ -225,6 +225,11 @@ struct PreferencesView: View {
                             binding: $settings.captureHotkey,
                             resetValue: .defaultCapture
                         )
+                        shortcutRow(
+                            title: L10n.settingsScrollCaptureShortcut,
+                            binding: $settings.scrollCaptureHotkey,
+                            resetValue: .defaultScrollCapture
+                        )
                         Divider()
                         shortcutRow(
                             title: L10n.settingsStartVideoShortcut,

@@ -7,6 +7,7 @@ public enum GlobalHotkeyAction: UInt32, CaseIterable {
     case stopRecording = 3
     case undoVideoDrawing = 4
     case clearVideoDrawings = 5
+    case scrollCapture = 6
 }
 
 /// Registers multiple global system-wide hotkeys via Carbon's RegisterEventHotKey.

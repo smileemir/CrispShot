@@ -77,6 +77,11 @@ public struct HotkeyConfiguration: Codable, Equatable, Hashable {
         carbonModifiers: UInt32(cmdKey | shiftKey)
     )
 
+    public static let defaultScrollCapture = HotkeyConfiguration(
+        keyCode: UInt32(kVK_ANSI_8),
+        carbonModifiers: UInt32(cmdKey | shiftKey)
+    )
+
     public static let defaultStartRecording = HotkeyConfiguration(
         keyCode: UInt32(kVK_ANSI_6),
         carbonModifiers: UInt32(cmdKey | shiftKey)
@@ -227,6 +232,7 @@ public final class AppSettings: ObservableObject {
         static let language = "crispshot.language"
         static let dpiMode = "crispshot.dpiMode"
         static let captureHotkey = "crispshot.captureHotkey"
+        static let scrollCaptureHotkey = "crispshot.scrollCaptureHotkey"
         static let startRecordingHotkey = "crispshot.startRecordingHotkey"
         static let stopRecordingHotkey = "crispshot.stopRecordingHotkey"
         static let undoVideoDrawingHotkey = "crispshot.undoVideoDrawingHotkey"
@@ -268,6 +274,15 @@ public final class AppSettings: ObservableObject {
         didSet {
             if let data = try? JSONEncoder().encode(captureHotkey) {
                 defaults.set(data, forKey: Keys.captureHotkey)
+            }
+            NotificationCenter.default.post(name: Self.hotkeyDidChangeNotification, object: self)
+        }
+    }
+
+    @Published public var scrollCaptureHotkey: HotkeyConfiguration {
+        didSet {
+            if let data = try? JSONEncoder().encode(scrollCaptureHotkey) {
+                defaults.set(data, forKey: Keys.scrollCaptureHotkey)
             }
             NotificationCenter.default.post(name: Self.hotkeyDidChangeNotification, object: self)
         }
@@ -472,6 +487,13 @@ public final class AppSettings: ObservableObject {
             self.captureHotkey = decoded
         } else {
             self.captureHotkey = .defaultCapture
+        }
+
+        if let data = defaults.data(forKey: Keys.scrollCaptureHotkey),
+           let decoded = try? JSONDecoder().decode(HotkeyConfiguration.self, from: data) {
+            self.scrollCaptureHotkey = decoded
+        } else {
+            self.scrollCaptureHotkey = .defaultScrollCapture
         }
 
         if let data = defaults.data(forKey: Keys.startRecordingHotkey),

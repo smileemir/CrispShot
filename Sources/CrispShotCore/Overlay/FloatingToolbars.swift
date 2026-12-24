@@ -1013,6 +1013,7 @@ final class ColorPaletteBar: FloatingHUDContainer {
 
 public enum OverlayMode {
     case screenshot
+    case scrollSelection
     case videoSelection
 }
 
@@ -1020,6 +1021,7 @@ protocol ActionToolbarDelegate: AnyObject {
     func actionToolbarDidRequestCopy(_ toolbar: ActionToolbarView)
     func actionToolbarDidRequestSaveDesktop(_ toolbar: ActionToolbarView)
     func actionToolbarDidRequestSaveAs(_ toolbar: ActionToolbarView)
+    func actionToolbarDidRequestScrollCapture(_ toolbar: ActionToolbarView)
     func actionToolbarDidRequestRecordVideo(_ toolbar: ActionToolbarView)
     func actionToolbarDidRequestCancel(_ toolbar: ActionToolbarView)
 }
@@ -1086,6 +1088,12 @@ final class ActionToolbarView: FloatingHUDContainer {
                 accent: .none,
                 action: #selector(saveAsClicked)
             )
+            let scrollBtn = makeActionButton(
+                symbol: "arrow.up.and.down.text.horizontal",
+                tooltip: L10n.actionScrollCapture,
+                accent: .none,
+                action: #selector(scrollCaptureClicked)
+            )
             let recordBtn = makeActionButton(
                 symbol: "record.circle",
                 tooltip: L10n.actionRecordSelected,
@@ -1102,7 +1110,26 @@ final class ActionToolbarView: FloatingHUDContainer {
             stack.addArrangedSubview(copyBtn)
             stack.addArrangedSubview(saveBtn)
             stack.addArrangedSubview(saveAsBtn)
+            stack.addArrangedSubview(scrollBtn)
             stack.addArrangedSubview(recordBtn)
+            stack.addArrangedSubview(makeVerticalDivider())
+            stack.addArrangedSubview(cancelBtn)
+
+        case .scrollSelection:
+            let startScrollBtn = makeActionButton(
+                symbol: "arrow.down.to.line.circle.fill",
+                tooltip: L10n.actionStartScrollCapture,
+                accent: .primaryBlue,
+                action: #selector(scrollCaptureClicked)
+            )
+            let cancelBtn = makeActionButton(
+                symbol: "xmark",
+                tooltip: L10n.actionCancel,
+                accent: .none,
+                action: #selector(cancelClicked)
+            )
+
+            stack.addArrangedSubview(startScrollBtn)
             stack.addArrangedSubview(makeVerticalDivider())
             stack.addArrangedSubview(cancelBtn)
 
@@ -1270,7 +1297,9 @@ final class ActionToolbarView: FloatingHUDContainer {
         layoutSubtreeIfNeeded()
         switch mode {
         case .screenshot:
-            return NSSize(width: max(188, ceil(fittingSize.width)), height: 38)
+            return NSSize(width: max(222, ceil(fittingSize.width)), height: 38)
+        case .scrollSelection:
+            return NSSize(width: max(84, ceil(fittingSize.width)), height: 38)
         case .videoSelection:
             return NSSize(width: max(232, ceil(fittingSize.width)), height: 38)
         }
@@ -1286,6 +1315,10 @@ final class ActionToolbarView: FloatingHUDContainer {
 
     @objc private func saveAsClicked() {
         delegate?.actionToolbarDidRequestSaveAs(self)
+    }
+
+    @objc private func scrollCaptureClicked() {
+        delegate?.actionToolbarDidRequestScrollCapture(self)
     }
 
     @objc private func recordClicked() {

@@ -8,6 +8,7 @@ protocol OverlayCanvasViewDelegate: AnyObject {
     func overlayCanvas(_ canvas: OverlayCanvasView, didRequestCopy selection: CGRect, annotations: [AnnotationItem])
     func overlayCanvas(_ canvas: OverlayCanvasView, didRequestSaveDesktop selection: CGRect, annotations: [AnnotationItem])
     func overlayCanvas(_ canvas: OverlayCanvasView, didRequestSaveAs selection: CGRect, annotations: [AnnotationItem])
+    func overlayCanvas(_ canvas: OverlayCanvasView, didRequestStartScrollCapture selection: CGRect)
     func overlayCanvas(_ canvas: OverlayCanvasView, didRequestStartVideoRecording selection: CGRect)
     func overlayCanvasDidCancel(_ canvas: OverlayCanvasView)
 }
@@ -376,6 +377,10 @@ public final class OverlayCanvasView: NSView {
             ctx.setStrokeColor(NSColor(srgbRed: 1.0, green: 0.28, blue: 0.24, alpha: 0.85).cgColor)
             ctx.setLineWidth(1.5)
             ctx.stroke(outerRect)
+        } else if mode == .scrollSelection {
+            ctx.setStrokeColor(NSColor(srgbRed: 0.14, green: 0.58, blue: 1.0, alpha: 0.90).cgColor)
+            ctx.setLineWidth(1.5)
+            ctx.stroke(outerRect)
         } else {
             ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.65).cgColor)
             ctx.setLineWidth(2.0)
@@ -438,7 +443,12 @@ public final class OverlayCanvasView: NSView {
     }
 
     private func drawInitialHintBanner(in ctx: CGContext) {
-        let text = (mode == .videoSelection) ? L10n.hintVideoDrag : L10n.hintScreenshotDrag
+        let text: String
+        switch mode {
+        case .screenshot: text = L10n.hintScreenshotDrag
+        case .scrollSelection: text = L10n.hintScrollDrag
+        case .videoSelection: text = L10n.hintVideoDrag
+        }
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 13, weight: .medium),
             .foregroundColor: NSColor.white.withAlphaComponent(0.95)
@@ -792,8 +802,8 @@ public final class OverlayCanvasView: NSView {
 
         // Case 3: Inside selection
         if sel.contains(loc) {
-            // Video selection mode: only drag/move selection
-            if mode == .videoSelection {
+            // Video or Scroll selection mode: only drag/move selection
+            if mode == .videoSelection || mode == .scrollSelection {
                 interactionMode = .movingSelection
                 dragOrigin = loc
                 initialSelectionRect = sel
@@ -1051,13 +1061,13 @@ public final class OverlayCanvasView: NSView {
             return
         }
 
-        // Return / Enter confirms primary action (Copy in screenshot mode, Start Recording in video mode)
+        // Return / Enter confirms primary action (Copy in screenshot mode, Start Scroll in scroll mode, Start Recording in video mode)
         if (event.keyCode == 36 || event.keyCode == 76) && flags.isEmpty {
             if selectionRect != nil {
-                if mode == .videoSelection {
-                    performStartRecording()
-                } else {
-                    performCopy()
+                switch mode {
+                case .screenshot: performCopy()
+                case .scrollSelection: performStartScrollCapture()
+                case .videoSelection: performStartRecording()
                 }
             }
             return
@@ -1277,6 +1287,12 @@ public final class OverlayCanvasView: NSView {
         delegate?.overlayCanvas(self, didRequestSaveAs: sel, annotations: history.items)
     }
 
+    private func performStartScrollCapture() {
+        commitActiveTextFieldIfNeeded()
+        guard let sel = selectionRect?.standardized, sel.width >= 40, sel.height >= 40 else { return }
+        delegate?.overlayCanvas(self, didRequestStartScrollCapture: sel)
+    }
+
     private func performStartRecording() {
         commitActiveTextFieldIfNeeded()
         guard let sel = selectionRect?.standardized, sel.width >= 16, sel.height >= 16 else { return }
@@ -1448,7 +1464,7 @@ public final class OverlayCanvasView: NSView {
         }
 
         if sel.contains(point) {
-            if mode == .videoSelection {
+            if mode == .videoSelection || mode == .scrollSelection {
                 NSCursor.openHand.set()
                 return
             }
@@ -1565,6 +1581,10 @@ extension OverlayCanvasView: ActionToolbarDelegate {
 
     func actionToolbarDidRequestSaveAs(_ toolbar: ActionToolbarView) {
         performSaveAs()
+    }
+
+    func actionToolbarDidRequestScrollCapture(_ toolbar: ActionToolbarView) {
+        performStartScrollCapture()
     }
 
     func actionToolbarDidRequestRecordVideo(_ toolbar: ActionToolbarView) {

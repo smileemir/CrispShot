@@ -43,6 +43,9 @@ public enum L10n {
     public static var menuCopyFullScreen: String {
         pick(en: "Copy Full Screen", tr: "Tam Ekranı Kopyala", de: "Gesamten Bildschirm kopieren", fr: "Copier tout l'écran", es: "Copiar pantalla completa")
     }
+    public static var menuScrollCapture: String {
+        pick(en: "Capture Scrolling Page", tr: "Tam Sayfa (Scroll) Yakala", de: "Scrollende Seite aufnehmen", fr: "Capturer une page entière", es: "Capturar página completa")
+    }
     public static var menuRecordArea: String {
         pick(en: "Record Screen Area", tr: "Ekran Videosu Çek", de: "Bildschirmbereich aufnehmen", fr: "Enregistrer une zone vidéo", es: "Grabar área de pantalla")
     }
@@ -111,6 +114,15 @@ public enum L10n {
             es: "Arrastra la zona a grabar  •  Pantalla completa: Espacio  •  Cancelar: Esc"
         )
     }
+    public static var hintScrollDrag: String {
+        pick(
+            en: "Drag webpage/area to scroll capture  •  Full Screen: Space  •  Cancel: Esc",
+            tr: "Tam sayfa yakalanacak alanı sürükleyin  •  Tam Ekran: Space  •  İptal: Esc",
+            de: "Webseite/Bereich zum Scrollen aufziehen  •  Vollbild: Leertaste  •  Abbrechen: Esc",
+            fr: "Tracez la page à capturer en défilement  •  Plein écran : Espace  •  Annuler : Échap",
+            es: "Arrastra la página a capturar  •  Pantalla completa: Espacio  •  Cancelar: Esc"
+        )
+    }
     public static var actionCopy: String {
         pick(en: "Copy (⌘C)", tr: "Kopyala (⌘C)", de: "Kopieren (⌘C)", fr: "Copier (⌘C)", es: "Copiar (⌘C)")
     }
@@ -122,6 +134,48 @@ public enum L10n {
     }
     public static var actionRecordSelected: String {
         pick(en: "Record Video", tr: "Video Kaydet", de: "Video aufnehmen", fr: "Enregistrer la vidéo", es: "Grabar vídeo")
+    }
+    public static var actionScrollCapture: String {
+        pick(en: "Scroll Capture (Full Page)", tr: "Tam Sayfa Yakala (Scroll)", de: "Scroll-Aufnahme (Ganze Seite)", fr: "Capture défilante (Page entière)", es: "Captura completa (Scroll)")
+    }
+    public static var actionStartScrollCapture: String {
+        pick(en: "Start Scroll Capture (Enter)", tr: "Tam Sayfa Yakalamayı Başlat (Enter)", de: "Scroll-Aufnahme starten (⏎)", fr: "Démarrer la capture (Entrée)", es: "Iniciar captura completa (Enter)")
+    }
+    public static var scrollCaptureTitle: String {
+        pick(en: "Scrolling Capture", tr: "Tam Sayfa Yakalama", de: "Scroll-Aufnahme", fr: "Capture défilante", es: "Captura con scroll")
+    }
+    public static var scrollEditorTitle: String {
+        pick(en: "CrispShot Full-Page Editor", tr: "CrispShot Tam Sayfa Düzenleyici", de: "CrispShot Seiten-Editor", fr: "Éditeur pleine page CrispShot", es: "Editor de página completa CrispShot")
+    }
+    public static var scrollDoneButton: String {
+        pick(en: "Done", tr: "Bitir", de: "Fertig", fr: "Terminer", es: "Listo")
+    }
+    public static var scrollPauseAuto: String {
+        pick(en: "Pause Auto", tr: "Oto Duraklat", de: "Auto pausieren", fr: "Pause auto", es: "Pausar auto")
+    }
+    public static var scrollResumeAuto: String {
+        pick(en: "Auto-Scroll", tr: "Otomatik Kaydır", de: "Auto-Scroll", fr: "Défilement auto", es: "Auto-Scroll")
+    }
+    public static var scrollEnableAuto: String {
+        pick(en: "Enable Auto-Scroll", tr: "Oto-Kaydırmayı Aç", de: "Auto-Scroll erlauben", fr: "Activer Auto-Scroll", es: "Activar Auto-Scroll")
+    }
+    public static var scrollStatusAuto: String {
+        pick(en: "Auto-scrolling… (Enter to finish)", tr: "Otomatik kaydırılıyor… (Enter: Bitir)", de: "Automatisches Scrollen… (⏎ Fertig)", fr: "Défilement auto… (Entrée : Fin)", es: "Desplazando… (Enter: Listo)")
+    }
+    public static var scrollStatusManual: String {
+        pick(en: "Scroll down manually, then press Enter", tr: "Aşağı kaydırın, bitince Enter'a basın", de: "Nach unten scrollen, dann ⏎ drücken", fr: "Faites défiler vers le bas, puis Entrée", es: "Desplaza hacia abajo y pulsa Enter")
+    }
+    public static var scrollAccessibilityNeeded: String {
+        pick(en: "Allow Accessibility for Auto-Scroll (or scroll manually)", tr: "Oto-Kaydırma için Erişilebilirlik izni verin (veya elle kaydırın)", de: "Bedienungshilfen für Auto-Scroll erlauben (oder manuell scrollen)", fr: "Autorisez Accessibilité pour Auto-Scroll (ou défilez manuellement)", es: "Permite Accesibilidad para Auto-Scroll (o haz scroll manual)")
+    }
+    public static var scrollReachedBottom: String {
+        pick(en: "Reached bottom — opening editor…", tr: "Sayfa sonuna ulaşıldı — açılıyor…", de: "Seitenende erreicht — Editor öffnet…", fr: "Bas de page atteint — ouverture…", es: "Fin de página — abriendo editor…")
+    }
+    public static var scrollMaxHeightReached: String {
+        pick(en: "Max height reached — click Done", tr: "Maksimum boyuta ulaşıldı — Bitir'e basın", de: "Maximale Höhe erreicht — Fertig klicken", fr: "Hauteur max atteinte — cliquez Terminer", es: "Altura máxima alcanzada — pulsa Listo")
+    }
+    public static var scrollSizeHint: String {
+        pick(en: "Brush/Text Size (⌘ + Scroll or [ ])", tr: "Kalınlık / Boyut (⌘ + Tekerlek veya [ ])", de: "Stärke / Größe (⌘ + Scrollen oder [ ])", fr: "Taille (⌘ + Molette ou [ ])", es: "Grosor / Tamaño (⌘ + Rueda o [ ])")
     }
     public static var actionStartRecording: String {
         pick(en: "Start Recording (Enter)", tr: "Kaydı Başlat (Enter)", de: "Aufnahme starten (⏎)", fr: "Démarrer (Entrée)", es: "Iniciar grabación (Enter)")
@@ -428,6 +482,9 @@ public enum L10n {
     }
     public static var settingsCaptureShortcut: String {
         pick(en: "Take Screenshot", tr: "Ekran Görüntüsü Al", de: "Screenshot aufnehmen", fr: "Prendre une capture", es: "Tomar captura")
+    }
+    public static var settingsScrollCaptureShortcut: String {
+        pick(en: "Scrolling Full-Page Capture", tr: "Tam Sayfa (Scroll) Yakala", de: "Scroll-Screenshot (Ganze Seite)", fr: "Capture page entière (Scroll)", es: "Captura de página completa")
     }
     public static var settingsStartVideoShortcut: String {
         pick(en: "Start Video Recording", tr: "Video Kaydını Başlat", de: "Videoaufnahme starten", fr: "Démarrer la vidéo", es: "Iniciar grabación")

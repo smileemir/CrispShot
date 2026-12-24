@@ -360,8 +360,122 @@ func runAllVerifications() throws {
         let out = mixer.ingestCanonicalInterleaved(samples: chunk, pts: resumedPTS, isMicrophone: true)
         try assertTrue(out.count == 1 && CMTimeCompare(CMSampleBufferGetPresentationTimeStamp(out[0]), resumedPTS) == 0, "Audio pause resync timestamp mismatch")
 
-        print("✅ [7/7] Ephemeral max drawings (1/2/∞) & pause/resume audio resync verified")
+        print("✅ [7/8] Ephemeral max drawings (1/2/∞) & pause/resume audio resync verified")
     }
+
+    // Test 8: Lossless 2x Retina Display P3 Scrolling Stitcher with Sticky Top Header + Sticky Bottom Bar + Moving Scrollbar
+    do {
+        let cs = CGColorSpace(name: CGColorSpace.displayP3)!
+        let width = 320
+        let viewportH = 500
+        let headerH = 70
+        let footerH = 50
+        let bodyVisibleH = viewportH - headerH - footerH // 380 px visible scrolling body per frame
+        let totalBodyH = 1100 // ~3 screens of scrolling body content
+
+        // Synthesize deterministic non-repeating rich webpage body (totalBodyH x width)
+        var bodyBytes = [UInt8](repeating: 0, count: width * totalBodyH * 4)
+        for y in 0..<totalBodyH {
+            for x in 0..<width {
+                let idx = (y * width + x) * 4
+                let stripe = ((y / 17) ^ (x / 13)) & 1
+                bodyBytes[idx + 0] = UInt8((x * 5 + y * 3 + stripe * 73) % 256)
+                bodyBytes[idx + 1] = UInt8((y * 11 + x * 2 + (y % 29) * 7) % 256)
+                bodyBytes[idx + 2] = UInt8((255 - (y * 7 + x * 3) % 256))
+                bodyBytes[idx + 3] = 255
+            }
+        }
+
+        // Synthesize fixed sticky header (headerH x width) with distinct horizontal pattern
+        var headerBytes = [UInt8](repeating: 0, count: width * headerH * 4)
+        for y in 0..<headerH {
+            for x in 0..<width {
+                let idx = (y * width + x) * 4
+                headerBytes[idx + 0] = UInt8(30 + (x % 40))
+                headerBytes[idx + 1] = UInt8(24 + ((x / 8) % 30))
+                headerBytes[idx + 2] = UInt8(20 + (y % 20))
+                headerBytes[idx + 3] = 255
+            }
+        }
+
+        // Synthesize fixed sticky bottom bar (footerH x width)
+        var footerBytes = [UInt8](repeating: 0, count: width * footerH * 4)
+        for y in 0..<footerH {
+            for x in 0..<width {
+                let idx = (y * width + x) * 4
+                footerBytes[idx + 0] = UInt8(45 + (x % 35))
+                footerBytes[idx + 1] = UInt8(45 + (y % 25))
+                footerBytes[idx + 2] = UInt8(55 + ((x / 6) % 25))
+                footerBytes[idx + 3] = 255
+            }
+        }
+
+        func renderViewportFrame(scrollOffset: Int) -> [UInt8] {
+            var frame = [UInt8](repeating: 0, count: width * viewportH * 4)
+            let bpr = width * 4
+            // Sticky header at top
+            frame.replaceSubrange(0..<(headerH * bpr), with: headerBytes)
+            // Scrolling body in middle
+            let bodySrcStart = scrollOffset * bpr
+            let bodySrcEnd = (scrollOffset + bodyVisibleH) * bpr
+            frame.replaceSubrange((headerH * bpr)..<((headerH + bodyVisibleH) * bpr), with: bodyBytes[bodySrcStart..<bodySrcEnd])
+            // Sticky footer at bottom
+            frame.replaceSubrange(((viewportH - footerH) * bpr)..<(viewportH * bpr), with: footerBytes)
+
+            // Draw a moving scrollbar thumb inside the rightmost 12px gutter to verify scrollbar immunity!
+            let thumbY = headerH + Int(Double(scrollOffset) / Double(totalBodyH - bodyVisibleH) * Double(bodyVisibleH - 40))
+            for y in thumbY..<min(viewportH - footerH, thumbY + 40) {
+                for x in (width - 10)..<(width - 2) {
+                    let idx = (y * width + x) * 4
+                    frame[idx + 0] = 220; frame[idx + 1] = 220; frame[idx + 2] = 220; frame[idx + 3] = 255
+                }
+            }
+            return frame
+        }
+
+        let engine = ScrollStitchEngine(pixelWidth: width, framePixelHeight: viewportH, colorSpace: cs)
+        let scrollOffsets = [0, 140, 295, 450, 610, 720] // 720 + 380 = 1100 (exact bottom)
+        for (idx, off) in scrollOffsets.enumerated() {
+            let outcome = engine.appendBGRA8Frame(renderViewportFrame(scrollOffset: off))
+            if idx == 0 {
+                try assertTrue(outcome.status == .initialFrame, "Expected initialFrame")
+            } else {
+                let expectedDy = off - scrollOffsets[idx - 1]
+                try assertTrue(outcome.status == .stitched(deltaPixels: expectedDy), "Expected exact stitch dy=\(expectedDy), got \(outcome.status)")
+            }
+        }
+
+        // Duplicate final frame at bottom must report .noMovement
+        let bottomCheck = engine.appendBGRA8Frame(renderViewportFrame(scrollOffset: 720))
+        try assertTrue(bottomCheck.status == .noMovement, "Expected .noMovement at bottom of page, got \(bottomCheck.status)")
+
+        let stitched = try XCTUnwrapCompat(engine.finalizeImage(), "Final stitched CGImage nil")
+        let expectedFinalH = headerH + totalBodyH + footerH // 70 + 1100 + 50 = 1220 px (header ONCE, body seamless, footer ONCE!)
+        try assertTrue(stitched.width == width && stitched.height == expectedFinalH, "Expected \(width)x\(expectedFinalH), got \(stitched.width)x\(stitched.height)")
+        try assertTrue(stitched.colorSpace?.name == CGColorSpace.displayP3, "Stitched image lost Display P3 ICC profile")
+
+        // Verify 100% bit-exact body pixels across the entire stitched image (excluding rightmost 12px synthetic scrollbar)
+        let finalBytes = extractBGRA8Pixels(from: stitched)
+        var bodyMismatches = 0
+        for y in 0..<totalBodyH {
+            for x in 0..<(width - 14) {
+                let srcIdx = (y * width + x) * 4
+                let dstIdx = ((headerH + y) * width + x) * 4
+                for c in 0..<4 {
+                    if bodyBytes[srcIdx + c] != finalBytes[dstIdx + c] {
+                        bodyMismatches += 1
+                    }
+                }
+            }
+        }
+        try assertTrue(bodyMismatches == 0, "Expected 0 mismatched body channel bytes in stitched full page, got \(bodyMismatches)")
+        print("✅ [8/8] Lossless 2x Retina Display P3 scroll stitcher verified (sticky header + sticky footer + 0/\(totalBodyH * (width - 14) * 4) mismatched bytes!)")
+    }
+}
+
+func XCTUnwrapCompat<T>(_ value: T?, _ msg: String) throws -> T {
+    guard let v = value else { throw VerificationFailure(description: msg) }
+    return v
 }
 
 do {

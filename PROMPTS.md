@@ -25,6 +25,7 @@ If I say yes, present these key customization points clearly and apply my choice
 1. **Language:** English (default), Türkçe, Deutsch, Français, Español (`crispshot.language`)
 2. **Global Shortcuts:**
    - Capture Screenshot (default `⌘⇧2` — `crispshot.captureHotkey`)
+   - Scrolling Full-Page Capture (default `⌘⇧8` — `crispshot.scrollCaptureHotkey`)
    - Start Video Recording (default `⌘⇧6` — `crispshot.startRecordingHotkey`)
    - Stop Video Recording (default `⌘⇧7`, or same key as Start to toggle — `crispshot.stopRecordingHotkey`)
    - Undo Last Video Drawing (default `⌥⌘Z`, supports `⌫` / `⌥⎋` / `F1–F15` — `crispshot.undoVideoDrawingHotkey`)

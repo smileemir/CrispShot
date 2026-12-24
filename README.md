@@ -36,6 +36,7 @@ Most cross-platform screenshot tools (like Lightshot on macOS) silently destroy 
 | **macOS Preview-Style Black Diagonal-Hatch Redaction** | Yes | No | Preview only | Blur only |
 | **Movable & Re-Editable Text Boxes** | Yes | Limited | Limited | Yes |
 | **60 / 120 FPS Native Retina Screen & Gaming Video** | Yes (HEVC & ProRes 4444) | No | 60 FPS basic | Yes |
+| **Lossless Full-Page Scrolling Capture (Any Browser/App)** | Yes (Auto + Manual + Sticky Header) | No | No | Yes |
 | **System Audio + Auto-Ducking External/BT Mic Mixer** | Yes + Live Hot-Swap | No | No | Basic |
 | **Hide macOS Notifications & Selected Apps in Video** | Yes (Live Filter) | No | No | Partial |
 | **Live Video Drawing + Temporary Auto-Replace Mode** | Yes (`∞ / 1 / 2 / 3 / 5`) | No | No | No |
@@ -75,7 +76,15 @@ Once you drag a selection area, two compact dark-glass HUD bars appear (icon-onl
   - When no tool is selected (or pressing `Esc` a second time) → closes without saving.
 - **Precision Modifiers:** Hold **`Shift`** while drawing to snap Lines/Arrows to 45° angles or lock Rectangles/Ellipses to perfect squares/circles. Hold **`Space`** while using any drawing tool to temporarily drag the selection box.
 
-### 3. Studio-Quality Screen & Gaming Video Recorder (`⌘⇧6` / `⌘⇧7`)
+### 3. Lossless Full-Page Scrolling Capture (`⌘⇧8` or Scroll Icon)
+Capture entire long webpages in **Safari, Chrome, Opera, Arc, Brave, Firefox** — or long chats/docs in **Slack, Notion, PDFs, and code editors** — at **100% native Retina Display P3 quality**:
+
+- **Start in Two Ways:** Press **`⌘⇧8`** directly, click **Capture Scrolling Page** in the menu bar, or select any area with `⌘⇧2` and tap the **Scroll Capture** icon in the bottom action bar.
+- **Auto-Scroll (Default) + Instant Manual Fallback:** Smoothly auto-scrolls the webpage to the bottom and stops automatically once the end of the page is reached (uses optional macOS Accessibility permission for hands-free scrolling; works immediately via smooth Manual Scrolling even without Accessibility permission!).
+- **Smart Sticky Header & Sticky Footer Protection:** Automatically detects fixed top navigation bars and bottom bars so they appear **once** cleanly instead of repeating down the page, and ignores moving scrollbars during pixel alignment.
+- **Scrollable Full-Page Annotation Editor:** When finished, opens directly in a sleek scrollable 1:1 Retina editor window (`100% / Fit` zoom) where you can annotate anywhere along the full page (Arrow, Rect, Pen, Movable Text, macOS Preview Redact, Blur, `⌘ + Scroll` brush sizing) and copy (`⌘C`) or save (`⌘S` / `⌘⇧S`) as a 100% lossless PNG!
+
+### 4. Studio-Quality Screen & Gaming Video Recorder (`⌘⇧6` / `⌘⇧7`)
 Trigger **`⌘⇧6`** (or click the red **Record** icon right on any screenshot selection!) to record an exact region or full screen:
 
 - **Zero-Compromise Video Quality:**
@@ -93,7 +102,7 @@ Trigger **`⌘⇧6`** (or click the red **Record** icon right on any screenshot 
   - **Recording-Only Undo (`⌥⌘Z`) & Clear All (`⌥⌘X`) Hotkeys** — active *only* during recording so they never conflict with your other apps (configurable to `⌫`, `⌥⎋`, `F1–F15`, or any modifier combo).
 - **Auto-Copy Saved Video to Clipboard:** Enabled by default — the moment recording stops, the saved `.mp4`/`.mov` file is placed on your clipboard so you can press **`⌘V`** immediately in Slack, WhatsApp, Discord, or Telegram!
 
-### 4. Pro Audio Engine (System Audio + Mic + Auto-Ducking + Hot-Swap + Voice Isolation)
+### 5. Pro Audio Engine (System Audio + Mic + Auto-Ducking + Hot-Swap + Voice Isolation)
 - **Single Universal Stereo Track:** Mixes **System Audio** (playing YouTube videos, music, games) and **Microphone Voice** into one clean 48 kHz Stereo 256 kbps AAC track so both audio sources play together everywhere (QuickTime, Chrome, Safari, Slack, Discord, WhatsApp, iPhone).
 - **Automatic External Mic Priority & Live Mid-Recording Hot-Swap:**
   - Automatically prioritizes connected **USB / pro external mics** and **3.5mm / Bluetooth headsets** over the built-in Mac mic.
@@ -103,12 +112,12 @@ Trigger **`⌘⇧6`** (or click the red **Record** icon right on any screenshot 
   - Smoothly ducks playing screen/video audio down to ~18% (-15 dB) while you speak and gently brings it back up when you pause.
 - **Native macOS Voice Isolation Sync:** Automatically detects your macOS Control Center Mic Mode (**Voice Isolation**, **Wide Spectrum**, or **Standard**) live — avoiding double-processing when Apple's Neural Engine Voice Isolation is active!
 
-### 5. Video Privacy Shield (Zero Accidental Leaks)
+### 6. Video Privacy Shield (Zero Accidental Leaks)
 - **CrispShot UI Always Excluded:** WindowServer excludes CrispShot's entire process (`excludingApplications`) except the transparent live drawing canvas, guaranteeing borders, control pills, settings, and live `"Microphone Switched"` toasts **never appear in recorded videos**.
 - **Hide All macOS Notification Banners (Default ON):** Excludes `Notification Center` (`com.apple.notificationcenterui`) from the recorded video while you can still see notifications on your screen.
 - **Hide Specific Apps from Video:** In **Settings → Video Privacy**, check any apps (WhatsApp, Telegram, Messages, Mail, Slack, Discord, or add any app from `/Applications`) to hide all of their windows, incoming call popups, and custom alerts from video — updated live even if an app launches mid-recording!
 
-### 6. Five Idiomatic Languages
+### 7. Five Idiomatic Languages
 Switch instantaneously in **Settings → General & Language**:
 - **English** *(Default)* · **Türkçe** · **Deutsch** · **Français** · **Español**
 
@@ -120,6 +129,7 @@ Switch instantaneously in **Settings → General & Language**:
 | Action | Default Shortcut | Notes |
 | :--- | :---: | :--- |
 | **Capture Area (Screenshot)** | `⌘⇧2` | Instant freeze-frame across all monitors |
+| **Scrolling Full-Page Capture** | `⌘⇧8` | Captures full webpage/app (Auto-Scroll + Manual) into scrollable editor |
 | **Start Video Recording** | `⌘⇧6` | Opens video region selector (toggle if matched with Stop) |
 | **Stop Video Recording** | `⌘⇧7` | Stops, saves, and auto-copies video to clipboard |
 | **Undo Last Video Drawing** | `⌥⌘Z` | Active *only* during video recording (`⌫` / `⌥⎋` / `F1–F15` supported) |
@@ -187,6 +197,7 @@ CrispShot includes a built-in verification target (`swift run CrispShotVerify`) 
 5. **5-Language Localization & Movable Text Undo/Redo**.
 6. **Real-Time Audio Mixer** — verifies Broadcast Vocal AGC, macOS Voice Isolation adaptation, sidechain auto-ducking, live mute, cross-epoch sync, and external mic auto-priority.
 7. **Ephemeral Max Drawings (`1 / 2 / ∞`) & Pause/Resume Audio Resync**.
+8. **Lossless Scrolling Stitcher** — stitches a synthetic 3-screen Display P3 webpage with a fixed sticky header, fixed sticky footer, and moving scrollbar thumb, verifying exact height and **0 mismatched pixel bytes**.
 
 ---
 
@@ -209,7 +220,7 @@ PHASE 2 — OFFER PERSONALIZATION (ONLY AFTER INSTALLATION & LAUNCH SUCCEED):
 Ask me: "CrispShot is installed and running in your menu bar! Would you like to personalize your shortcuts and settings, or keep the defaults?"
 If I want to customize, walk me concisely through these key options and apply my choices directly via `defaults write com.crispshot.app ...` (inspecting exact keys in `~/CrispShot/Sources/CrispShotCore/Settings/AppSettings.swift`) and restart CrispShot so they take effect immediately:
 - **Interface Language:** English (default), Türkçe, Deutsch, Français, Español
-- **Global Shortcuts:** Screenshot (`⌘⇧2`), Start Video (`⌘⇧6`), Stop Video (`⌘⇧7`, or same key as Start to toggle), Undo Last Video Drawing (`⌥⌘Z` / `⌫` / `⌥⎋`), Clear All Video Drawings (`⌥⌘X`)
+- **Global Shortcuts:** Screenshot (`⌘⇧2`), Scrolling Full-Page (`⌘⇧8`), Start Video (`⌘⇧6`), Stop Video (`⌘⇧7`, or same key as Start to toggle), Undo Last Video Drawing (`⌥⌘Z` / `⌫` / `⌥⎋`), Clear All Video Drawings (`⌥⌘X`)
 - **Save Folders:** Screenshots folder & Videos folder (default: `~/Desktop`, can be separate)
 - **Screenshot Quality & Behavior:** Retina 144 DPI (default) vs Raw 72 DPI, Pixel Magnifier Loupe (default Off), Cursor in Screenshots (default Off)
 - **Video Quality & FPS:** Ultra Native HEVC `.mp4` (default), Master Lossless ProRes 4444 `.mov`, or Compact H.264 `.mp4`; Frame Rate `30 / 60 / 120 FPS (Gaming)`

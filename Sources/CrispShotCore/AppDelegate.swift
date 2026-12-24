@@ -7,6 +7,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotkeyManager = GlobalHotkeyManager()
     private let coordinator = OverlayCoordinator()
     private let recordingController = ScreenRecordingSessionController()
+    private let scrollCaptureController = ScrollCaptureSessionController()
+    private let scrollEditorController = ScrollEditorWindowController()
     private var preferencesController: PreferencesWindowController?
     private var lastSavedFileURL: URL?
     private var lastKnownRecordingState = false
@@ -59,8 +61,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.lastSavedFileURL = url
             self?.rebuildMenu()
         }
+        coordinator.onStartScrollCapture = { [weak self] display, selection in
+            self?.scrollCaptureController.start(display: display, selectionInDisplayPoints: selection)
+        }
         coordinator.onStartVideoRecording = { [weak self] display, selection in
             self?.recordingController.startRecording(display: display, selectionInDisplayPoints: selection)
+        }
+
+        scrollCaptureController.onCompleted = { [weak self] stitchedImage, scale, _, screen in
+            self?.scrollEditorController.present(image: stitchedImage, backingScaleFactor: scale, onScreen: screen)
+        }
+        scrollEditorController.onSavedFile = { [weak self] url in
+            self?.lastSavedFileURL = url
+            self?.rebuildMenu()
         }
 
         recordingController.onVideoSaved = { [weak self] url in
@@ -183,6 +196,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         fullScreenItem.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)
         menu.addItem(fullScreenItem)
 
+        let scrollItem = NSMenuItem(
+            title: L10n.menuScrollCapture,
+            action: #selector(triggerScrollCaptureSelection),
+            keyEquivalent: settings.scrollCaptureHotkey.menuKeyEquivalent
+        )
+        scrollItem.keyEquivalentModifierMask = settings.scrollCaptureHotkey.menuModifierMask
+        scrollItem.target = self
+        scrollItem.isEnabled = !scrollCaptureController.isCapturing && !recordingController.isRecording
+        scrollItem.image = NSImage(systemSymbolName: "arrow.up.and.down.text.horizontal", accessibilityDescription: nil)
+        menu.addItem(scrollItem)
+
         let recordItem = NSMenuItem(
             title: L10n.menuRecordArea,
             action: #selector(triggerStartRecordingSelection),
@@ -280,6 +304,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             (GlobalHotkeyAction.captureScreenshot.rawValue, settings.captureHotkey, { [weak self] in
                 Task { @MainActor in
                     self?.coordinator.startInteractiveCapture(mode: .screenshot)
+                }
+            }),
+            (GlobalHotkeyAction.scrollCapture.rawValue, settings.scrollCaptureHotkey, { [weak self] in
+                Task { @MainActor in
+                    guard let self, !self.scrollCaptureController.isCapturing, !self.recordingController.isRecording else { return }
+                    self.coordinator.startInteractiveCapture(mode: .scrollSelection)
                 }
             })
         ]
@@ -403,6 +433,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func triggerFullScreenCopy() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
             self?.coordinator.captureFullScreenToClipboard()
+        }
+    }
+
+    @objc private func triggerScrollCaptureSelection() {
+        guard !scrollCaptureController.isCapturing, !recordingController.isRecording else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            self?.coordinator.startInteractiveCapture(mode: .scrollSelection)
         }
     }
 
